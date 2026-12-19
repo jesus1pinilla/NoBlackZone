@@ -74,3 +74,5 @@ Lee [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [
 ## Licencia
 
 [MIT](LICENSE). Proyecto independiente, sin relación con Battlestate Games. Los nombres y marcas son de sus propietarios.
+
+Las capturas de juegos de `assets/escenas`, también visibles en `docs`, son de los creadores de cada juego y **no** entran en la licencia MIT. Se incluyen solo para ajustar el color. Si eres titular y quieres que se retire alguna, abre un **Issue**.

@@ -75,6 +75,10 @@ namespace NoBlackZone
             { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
             { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Pasillo (dibujado)", "Corridor (drawn)" },
+            { "Escape from Tarkov - Túnel", "Escape from Tarkov - Tunnel" },
+            { "Imagen", "Image" },
+            { "Ajusta hasta distinguir las paredes y el suelo, sin que los negros se vuelvan grises. Es una guía: cada mapa tiene su luz.", "Adjust until you can make out the walls and the floor, without blacks turning grey. It is a guide: every map has its own light." },
             { "Avisar cuando haya una versión nueva (lo mira en GitHub una vez al día)", "Tell me when there is a new version (checks GitHub once a day)" },
             { "Versión {0}", "Version {0}" },
             { "Buscar versión nueva", "Check for updates" },
@@ -172,6 +176,7 @@ namespace NoBlackZone
         public bool CheckUpdates { get; set; }
         public string LastCheck { get; set; }          // dia de la ultima consulta, aaaa-mm-dd
         public string NewVersion { get; set; }         // version mas nueva que se ha visto
+        public string Scene { get; set; }              // imagen de prueba elegida; "" = la dibujada
         public List<string> HdrPending { get; set; }   // monitores cuyo HDR apago la app y hay que devolver
 
         public Config()
@@ -179,7 +184,7 @@ namespace NoBlackZone
             Profiles = new List<Profile>(); Games = new List<Game>();
             Monitor = ""; MonitorName = "";
             Language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en";
-            KeepApplied = true; LivePreview = true; ShowNotice = true; CheckUpdates = true; LastCheck = NewVersion = ""; HdrPending = new List<string>();
+            KeepApplied = true; LivePreview = true; ShowNotice = true; CheckUpdates = true; LastCheck = NewVersion = ""; Scene = SceneImage.All[0].File; HdrPending = new List<string>();
         }
 
         // Instalada: en la carpeta de datos del usuario. Suelta: junto al .exe.
@@ -1265,11 +1270,39 @@ namespace NoBlackZone
         }
     }
 
-    // Escena oscura dibujada por la app (sin imagenes de ningun juego) para ajustar un perfil fuera de la partida
+    // Imagenes de prueba. Para anadir una: el archivo en assets/escenas y una linea aqui. File = null es la dibujada.
+    public class SceneImage
+    {
+        public string File, Title;
+        public override string ToString() { return L.T(Title); }
+        public string Tip
+        {
+            get
+            {
+                return L.T(File == null
+                    ? "Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz."
+                    : "Ajusta hasta distinguir las paredes y el suelo, sin que los negros se vuelvan grises. Es una guía: cada mapa tiene su luz.");
+            }
+        }
+        public static readonly SceneImage[] All =
+        {
+            new SceneImage { File = "tarkov-tunel.png", Title = "Escape from Tarkov - Túnel" },
+            new SceneImage { Title = "Pasillo (dibujado)" },
+        };
+        public Bitmap Open()
+        {
+            if (File == null) return SceneView.Drawn();
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(File)) using (var b = new Bitmap(s)) return new Bitmap(b);
+        }
+    }
+
+    // Muestra la imagen elegida. Dibuja ademas una escena propia para ajustar un perfil fuera de la partida
     public class SceneView : Control
     {
         const int W = 960, H = 540, StripY = 430;
-        static Bitmap scene;
+        Bitmap shown;
+        public SceneImage Source { set { if (shown != null) shown.Dispose(); shown = value.Open(); Invalidate(); } }
+        protected override void Dispose(bool d) { if (d && shown != null) shown.Dispose(); base.Dispose(d); }
         public SceneView() { DoubleBuffered = true; ResizeRedraw = true; }
 
         static void Quad(Graphics g, int level, params int[] xy)
@@ -1296,9 +1329,8 @@ namespace NoBlackZone
             }
         }
 
-        public static Bitmap Scene()
+        public static Bitmap Drawn()
         {
-            if (scene != null) return scene;
             var b = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
             using (var g = Graphics.FromImage(b))
             {
@@ -1334,7 +1366,7 @@ namespace NoBlackZone
                                 g.FillRectangle(s, 620 + i * 68, StripY + 10 + k * 36, 68, 36);
                 }
             }
-            Grain(b); return scene = b;
+            Grain(b); return b;
         }
 
         // Grano leve en la escena, como en un juego, para que no se vean escalones entre grises
@@ -1352,26 +1384,34 @@ namespace NoBlackZone
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.Clear(Color.Black);
-            float k = Math.Min(Width / (float)W, Height / (float)H), w = W * k, h = H * k;
-            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            e.Graphics.DrawImage(Scene(), (Width - w) / 2, (Height - h) / 2, w, h);
+            e.Graphics.Clear(Color.Black); if (shown == null) return;
+            float k = Math.Min(Width / (float)shown.Width, Height / (float)shown.Height), w = shown.Width * k, h = shown.Height * k;
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            e.Graphics.DrawImage(shown, (Width - w) / 2, (Height - h) / 2, w, h);
         }
     }
 
     public class SceneForm : Form
     {
         readonly Action<bool> compare; readonly Button hold; bool holding;
-        public SceneForm(Action<bool> compare)
+        public SceneForm(Config cfg, Action saved, Action<bool> compare)
         {
             this.compare = compare;
             AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
             Text = "NoBlackZone - " + L.T("Imagen de prueba"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Back; ForeColor = Theme.Text;
-            ClientSize = new Size(800, 530); MinimumSize = new Size(620, 440); StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; MaximizeBox = true; MinimizeBox = false;
+            ClientSize = new Size(800, 562); MinimumSize = new Size(680, 480); StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; MaximizeBox = true; MinimizeBox = false;
             var view = MainForm.Add(this, new SceneView(), 0, 0, 800, 450); view.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            var tip = MainForm.Lbl(this, L.T("Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz."), 16, 466, 470, true);
-            tip.Height = 46; tip.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-            hold = MainForm.Btn(this, L.T("Mantén pulsado para ver sin perfil"), 504, 472, 280, false); hold.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            var tip = MainForm.Lbl(this, "", 16, 510, 768, true);
+            tip.Height = 42; tip.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            var pick = MainForm.Add(this, new Combo(), 16, 466, 330, 28); pick.Anchor = AnchorStyles.Left | AnchorStyles.Bottom; pick.AccessibleName = L.T("Imagen");
+            foreach (var s in SceneImage.All) pick.Items.Add(s);
+            pick.SelectedIndexChanged += delegate
+            {
+                var s = (SceneImage)pick.SelectedItem; view.Source = s; tip.Text = s.Tip;
+                if (cfg.Scene != (s.File ?? "")) { cfg.Scene = s.File ?? ""; saved(); }
+            };
+            pick.SelectedIndex = Math.Max(0, Array.FindIndex(SceneImage.All, s => (s.File ?? "") == cfg.Scene));
+            hold = MainForm.Btn(this, L.T("Mantén pulsado para ver sin perfil"), 504, 464, 280, false); hold.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
             hold.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Hold(true); }; hold.MouseUp += delegate { Hold(false); };
             hold.MouseCaptureChanged += delegate { if (!hold.Capture) Hold(false); };
             hold.KeyDown += (s, e) => { if (e.KeyCode == Keys.Space) Hold(true); }; hold.KeyUp += delegate { Hold(false); }; hold.LostFocus += delegate { Hold(false); };
@@ -1788,7 +1828,7 @@ namespace NoBlackZone
             if (Cur == null) return;
             ShowNow();
             if (scene != null) { scene.Activate(); return; }
-            scene = new SceneForm(engine.Compare);
+            scene = new SceneForm(cfg, SaveSoon, engine.Compare);
             var mine = Screen.FromControl(this); var area = mine.WorkingArea; var target = NoticeArea(engine.Spec(Cur));
             if (engine.Spec(Cur) != "*" && target != mine.Bounds) area = Screen.FromRectangle(target).WorkingArea;
             int x = area.X + (area.Width - scene.Width) / 2, y = area.Y + (area.Height - scene.Height) / 2;

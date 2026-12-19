@@ -56,3 +56,5 @@ Issues and pull requests are welcome in English or Spanish.
 ## License
 
 [MIT](LICENSE). Independent project, not affiliated with Battlestate Games. Names and trademarks belong to their owners.
+
+The game screenshots in `assets/escenas`, also shown in `docs`, belong to each game's creators and are **not** covered by the MIT license. They are included only for adjusting color. If you own the rights and want one removed, open an **Issue**.

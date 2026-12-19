@@ -92,6 +92,10 @@ namespace NoBlackZone
                 try { Share.Read(junk); rejects = false; } catch (InvalidDataException) { }
             Check(rejects, "rechaza archivos que no son de perfiles");
 
+            bool images = true;
+            foreach (var s in SceneImage.All) using (var b1 = s.Open()) if (b1.Width * 9 != b1.Height * 16 || !L.En.ContainsKey(s.Title)) images = false;
+            Check(images, "todas las imagenes de prueba se abren, son 16:9 y tienen nombre traducido");
+
             var me = Updates.Current; string next = "v" + me.Major + "." + (me.Minor + 1), big = me.Major + "." + me.Minor + "." + (me.Build + 10);
             Check(Updates.IsNew(next) && Updates.IsNew(big) && !Updates.IsNew("v" + me) && !Updates.IsNew("v1.10.0") && !Updates.IsNew("v2") && !Updates.IsNew("") && !Updates.IsNew(null) && !Updates.IsNew("v9.x"),
                 "compara versiones y no avisa de iguales, antiguas o ilegibles");

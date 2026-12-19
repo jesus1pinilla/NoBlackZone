@@ -93,13 +93,39 @@ namespace NoBlackZone
                 try { Share.Read(junk); rejects = false; } catch (InvalidDataException) { }
             Check(rejects, "rechaza archivos que no son de perfiles");
 
+            var es = Release.All("es"); var en = Release.All("en"); bool twins = es.Count == en.Count && es.Count > 5;
+            for (int i = 0; twins && i < es.Count; i++)
+            {
+                twins = es[i].Number == en[i].Number && es[i].Sections.Count == en[i].Sections.Count && es[i].Sections.Count > 0;
+                for (int s = 0; twins && s < es[i].Sections.Count; s++) twins = es[i].Sections[s].Value.Count == en[i].Sections[s].Value.Count && es[i].Sections[s].Value.Count > 0;
+            }
+            Check(twins, "los registros en espanol e ingles tienen las mismas versiones y cambios");
+            Check(es[0].Number == Updates.Current, "el registro empieza por la version actual");
+            Check(Release.Since("", es).Count == 1 && Release.Since("1.3.0", es).Count == es.FindIndex(r => r.Number == new Version(1, 3, 0)) && Release.Since(Updates.Current.ToString(), es).Count == 0 && Release.Since("2.2.4", es).Count == 1 && Release.Since("2.2.4", es)[0].Number == Updates.Current,
+                "novedades desde la version que se tenia");
+            Check(Config.Defaults().SeenVersion == Updates.Current.ToString() && new Config().SeenVersion == "", "una instalacion nueva no ensena novedades");
+
             bool images = true;
             foreach (var s in SceneImage.All) using (var b1 = s.Open()) if (b1.Width * 9 != b1.Height * 16 || !L.En.ContainsKey(s.Title)) images = false;
             Check(images, "todas las imagenes de prueba se abren, son 16:9 y tienen nombre traducido");
 
+            Check(Updates.Name(new Version(1, 5, 0)) == "1.5" && Updates.Name(new Version(1, 4, 1)) == "1.4.1" && Updates.Parse("v1.5").Equals(new Version(1, 5, 0)), "nombres de version");
+            bool curveOk = true; var gp = new Profile { Shadows = 20, Brightness = 4, Contrast = 10, Gamma = 1.6 };
+            int[] gRow = { 0, 1, 2, 3 }, gAt = { 30, 153, 216, 90 }, gLo = { 0, -100, -100, 50 }, gHi = { 100, 100, 99, 400 }, gNow = { 20, 4, 10, 160 };
+            for (int i = 0; i < 4; i++)
+            {
+                var g = new CurveView.Grip { Row = gRow[i], At = gAt[i], Min = gLo[i], Max = gHi[i] }; int y = Display.Level(gp, gAt[i]);
+                curveOk &= CurveView.Solve(gp, g, y) == gNow[i] && CurveView.Solve(gp, g, y + 4000) > gNow[i] && CurveView.Solve(gp, g, y - 4000) < gNow[i];
+            }
+            Check(curveOk && gp.Shadows == 20 && gp.Gamma == 1.6, "arrastrar la curva mueve cada ajuste en su sentido");
             var me = Updates.Current; string next = "v" + me.Major + "." + (me.Minor + 1), big = me.Major + "." + me.Minor + "." + (me.Build + 10);
-            Check(Updates.IsNew(next) && Updates.IsNew(big) && !Updates.IsNew("v" + me) && !Updates.IsNew("v1.10.0") && !Updates.IsNew("v2") && !Updates.IsNew("") && !Updates.IsNew(null) && !Updates.IsNew("v9.x"),
+            Check(Updates.IsNew(next) && Updates.IsNew(big) && Updates.IsNew("v" + me) == (typeof(Updates).Assembly.GetName().Version.Revision > 0) && !Updates.IsNew("v1.0.10") && Updates.IsNew("v99") == false && !Updates.IsNew("") && !Updates.IsNew(null) && !Updates.IsNew("v9.x"),
                 "compara versiones y no avisa de iguales, antiguas o ilegibles");
+
+            bool added = Release.All("en")[0].Sections.Exists(s => s.Key == "Added"), words = true; foreach (var s in Tour.Steps) words &= L.En.ContainsKey(s.Title) && L.En.ContainsKey(s.Text);
+            Check(words, "el tutorial esta traducido");
+            Check(!added || Array.Exists(Tour.Steps, s => s.Since == Updates.Current), "una version con funciones nuevas tiene pasos en el tutorial");
+            Check(Tour.Pending("").Count == Tour.Steps.Length && Tour.Pending(me.ToString()).Count == 0 && Config.Defaults().SeenTour == "", "el tutorial sale entero la primera vez y no se repite");
 
             string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
             bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");

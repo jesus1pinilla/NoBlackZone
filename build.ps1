@@ -6,6 +6,7 @@ $dist = Join-Path $PSScriptRoot 'dist'
 $src = Join-Path $PSScriptRoot 'src\NoBlackZone.cs'
 $common = '/nologo', '/codepage:65001', '/target:winexe', '/r:System.Management.dll', '/r:System.Web.Extensions.dll', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll'
 foreach ($img in 'logo.png', 'mini.png', 'nombre.png') { $common += "/resource:$(Join-Path $PSScriptRoot "assets\$img"),$img" }
+foreach ($md in 'CHANGELOG.md', 'CHANGELOG.en.md') { $common += "/resource:$(Join-Path $PSScriptRoot $md),$md" }
 foreach ($img in Get-ChildItem (Join-Path $PSScriptRoot 'assets\escenas') -Filter *.png) { $common += "/resource:$($img.FullName),$($img.Name)" }
 New-Item -ItemType Directory -Force $dist | Out-Null
 

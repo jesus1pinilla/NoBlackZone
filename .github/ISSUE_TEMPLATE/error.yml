@@ -1,10 +1,10 @@
 name: Informar de un error
-description: Algo no funciona como debería
+description: Comportamiento incorrecto de la aplicación
 labels: [bug]
 body:
   - type: textarea
     attributes:
-      label: Qué ocurre y qué esperabas
+      label: Comportamiento observado y comportamiento esperado
     validations:
       required: true
   - type: textarea
@@ -19,7 +19,7 @@ body:
       required: true
   - type: input
     attributes:
-      label: Windows, gráfica y versión del driver
+      label: Windows, gráfica y versión del controlador
     validations:
       required: true
   - type: dropdown

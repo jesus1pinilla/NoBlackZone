@@ -38,12 +38,12 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-es.StillOpen=NoBlackZone sigue abierto.%n%nCiérralo con clic derecho en su icono, junto al reloj, y elige Salir. Después pulsa Reintentar.
-en.StillOpen=NoBlackZone is still running.%n%nRight-click its icon next to the clock and choose Exit. Then press Retry.
-es.MustClose=Hay que cerrar NoBlackZone para continuar.
+es.StillOpen=NoBlackZone está en ejecución.%n%nHaga clic derecho en su icono, en el área de notificación de la barra de tareas, y seleccione Salir. A continuación, pulse Reintentar.
+en.StillOpen=NoBlackZone is running.%n%nRight-click its icon in the notification area of the taskbar and select Exit. Then select Retry.
+es.MustClose=Es necesario cerrar NoBlackZone para continuar.
 en.MustClose=NoBlackZone must be closed to continue.
-es.RemoveSettings=¿Quieres borrar también tus perfiles y ajustes?%n%nSi piensas volver a instalar NoBlackZone, elige No.
-en.RemoveSettings=Do you also want to delete your profiles and settings?%n%nIf you plan to reinstall NoBlackZone, choose No.
+es.RemoveSettings=¿Desea eliminar también los perfiles y la configuración?%n%nSi tiene previsto volver a instalar NoBlackZone, seleccione No.
+en.RemoveSettings=Do you also want to delete the profiles and settings?%n%nIf you plan to reinstall NoBlackZone, select No.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -91,7 +91,7 @@ begin
   end;
 end;
 
-// Pide a la app que se cierre (desde la 2.1) para que quite el color. Si no puede, lo hace el usuario.
+// Pide a la app que se cierre (desde la 1.3) para que quite el color. Si no puede, lo hace el usuario.
 function CloseApp: Boolean;
 var
   Event: LongWord;
@@ -149,6 +149,19 @@ begin
   // Si ya arrancaba con Windows, que arranque la instalada
   if StartupExe <> '' then
     RegWriteStringValue(HKCU, RunKey, 'NoBlackZone', '"' + ExpandConstant('{app}\NoBlackZone.exe') + '" --bandeja');
+end;
+
+// Actualizacion desde la propia aplicacion (/ABRIR=1): vuelve a abrirla al acabar, tambien si la instalacion falla
+procedure DeinitializeSetup;
+var
+  Exe: String;
+  Code: Integer;
+begin
+  if ExpandConstant('{param:ABRIR|0}') <> '1' then exit;
+  Exe := ExpandConstant('{localappdata}\Programs\NoBlackZone\NoBlackZone.exe');
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B7C52-3C1F-4B57-9A55-2B1C7B0E9D41}_is1', 'InstallLocation', Exe) then
+    Exe := AddBackslash(Exe) + 'NoBlackZone.exe';
+  if FileExists(Exe) and not CheckForMutexes(Mutex) then Exec(Exe, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 function InitializeUninstall: Boolean;

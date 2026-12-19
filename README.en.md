@@ -2,46 +2,48 @@
 
 # NoBlackZone
 
-Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monitor and with hotkeys. Made with Escape from Tarkov in mind, but it works with any game.
+Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monitor and with keyboard shortcuts. Designed for Escape from Tarkov and compatible with any game.
 
 [Versión en español](README.md)
 
 ![Profiles tab](docs/profiles-en.png)
 
-## What it does
+## Features
 
-- Creates color profiles and applies them with a hotkey.
-- The shadows control brightens only dark areas, without washing out the rest of the image.
+- Creates color profiles and applies them with a keyboard shortcut.
+- The shadows control brightens only dark areas, leaving the rest of the image unchanged.
 - Includes a test image to adjust profiles without starting the game, and shares them as a file.
 - Each profile can target its own monitor, and each monitor can have a different active profile at the same time.
-- When a game starts it can apply a profile and turn HDR off, and it undoes both when the game closes.
-- Shows a short on-screen notice when the profile or HDR changes.
-- Reapplies the profile if the game or Windows removes it, and cleans up leftover color after a crash.
+- When a game starts it can apply a profile and turn HDR off, and restores both when the game closes.
+- Shows an on-screen notification when the profile or HDR changes.
+- Reapplies the profile if the game or Windows removes it, and the original color after an unexpected shutdown.
+- Real-time adjustment with sliders or by dragging the color curve.
+- Guided tutorial, automatic updates and built-in version history.
 - Available in English and Spanish.
 
-Install it, or use it as a single portable `.exe`. No administrator rights needed.
+Available with an installer or as a single portable `.exe` file. Administrator rights are not required.
 
 ## Requirements
 
-Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Windows 11 with an NVIDIA card. Vibrance works only with NVIDIA and relies on functions NVIDIA does not document: if a driver changes them, the rest of the app keeps working.
+Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Windows 11 with an NVIDIA card. Vibrance works only with NVIDIA and relies on functions NVIDIA does not document: if a driver changes them, the other features are not affected.
 
-## How to use it
+## Usage
 
 1. Download one of the two versions:
-   - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. To update, run the new installer; your settings are kept.
+   - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. Settings are kept when updating.
    - [**Portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): a single file that runs without installing anything.
 2. Open it and choose the default monitor and the language in **Settings**.
-3. Use the hotkeys, or change them in **Profiles**: Ctrl+Alt+0 (Default), Ctrl+Alt+9 (Tarkov Low) and Ctrl+Alt+8 (Tarkov Full).
-4. Move the sliders to adjust a profile. Nothing is saved until you press **Save changes** or **Save as new**.
-5. To make it automatic, add your games in **Games**.
+3. Use the initial keyboard shortcuts or change them in **Profiles**: Ctrl+Alt+0 (Default), Ctrl+Alt+9 (Tarkov Low) and Ctrl+Alt+8 (Tarkov Full).
+4. Adjust a profile with the sliders or the curve. Changes are not saved until you select **Save changes** or **Save as new**.
+5. For automatic activation, add the games in **Games**.
 
 Settings are stored in `NoBlackZone.json`: in `%LOCALAPPDATA%\NoBlackZone` when installed, or next to the `.exe` when portable. The installer copies them from a portable version if it is running. The files are not signed, so Windows SmartScreen may show a warning.
 
-**Internet access:** the app only asks GitHub, at most once a day, whether there is a new version. It does not send your profiles or settings, and never downloads anything by itself. You can turn it off in **Settings**.
+**Internet connection:** the application checks GitHub for a new version when it starts and once a day while it stays open. If there is a new version at startup, it must be installed to continue; if the update fails or there is no connection, the application can still be used. The download is verified with its SHA-256 hash. Profiles and settings are not sent.
 
 ## Games and anti-cheat
 
-The app uses Windows and NVIDIA display functions. It does not read or modify the game: it only checks whether its process is running. The on-screen notice is a small, opaque, regular window that you can turn off. Even so, **there is no guarantee** about how each anti-cheat will treat it. Use it at your own risk.
+The application uses Windows and NVIDIA display functions. It does not read or modify the game: it only checks whether its process is running. The on-screen notification is a small, opaque, standard window that can be turned off. However, **there is no guarantee** about how each anti-cheat will treat it. Use it at your own risk.
 
 ## Build and contribute
 
@@ -49,7 +51,7 @@ The app uses Windows and NVIDIA display functions. It does not read or modify th
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-Add `-Installer` to build the installer too; it needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+The `-Installer` option also builds the installer and requires [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 Issues and pull requests are welcome in English or Spanish.
 
@@ -57,4 +59,4 @@ Issues and pull requests are welcome in English or Spanish.
 
 [MIT](LICENSE). Independent project, not affiliated with Battlestate Games. Names and trademarks belong to their owners.
 
-The game screenshots in `assets/escenas`, also shown in `docs`, belong to each game's creators and are **not** covered by the MIT license. They are included only for adjusting color. If you own the rights and want one removed, open an **Issue**.
+The game screenshots in `assets/escenas`, also shown in `docs`, belong to each game's creators and are **not** covered by the MIT license. They are included only for adjusting color. Rights holders can request removal through an **Issue**.

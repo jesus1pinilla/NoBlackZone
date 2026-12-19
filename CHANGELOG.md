@@ -1,59 +1,76 @@
-# Cambios
+# Registro de cambios
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El primer número corresponde a las versiones principales, el segundo a las nuevas funciones y el tercero a las correcciones.
 
-## [2.2.1]
+## [1.5]
+
+### Añadido
+- Actualización automática: la aplicación busca una nueva versión al iniciarse y, si existe, es necesario instalarla para continuar. La descarga, la verificación, la instalación y el reinicio son automáticos, tanto en la versión instalada como en la portable.
+- Tutorial guiado de las funciones principales en el primer inicio, que se puede repetir desde Configuración.
+- Curva de color interactiva: cada punto controla un ajuste (sombras, gamma, brillo o contraste) y se sincroniza con su control deslizante. Un doble clic restablece el valor neutro.
+- Resumen de novedades al iniciar la aplicación por primera vez después de una actualización.
+- Pestaña Versiones, con el historial de cambios.
+- Menú contextual en cada perfil, mediante clic derecho o la tecla Menú: aplicar, renombrar, cambiar la combinación de teclas, asignar a un juego, duplicar, exportar, reordenar y eliminar.
+- Teclas en la lista de perfiles: Intro aplica el perfil, F2 lo renombra y Supr lo elimina.
 
 ### Cambiado
-- Los perfiles de serie se llaman Por defecto, Tarkov Low y Tarkov Full. Solo afecta a instalaciones nuevas: los perfiles que ya tengas no cambian.
+- La ventana permite cambiar el tamaño y maximizarse, y conserva sus dimensiones entre sesiones.
+- La imagen de prueba se integra en la pestaña Perfiles, con mayor resolución, y se muestra automáticamente al maximizar la ventana. Si el perfil se aplica en otro monitor, se indica y se ofrece mover la ventana.
+- Revisión completa de los textos de la aplicación y del instalador.
+- Nueva numeración de versiones. Las versiones 2.0, 2.1, 2.2 y 2.2.1 pasan a ser 1.2, 1.3, 1.4 y 1.4.1.
+
+## [1.4.1]
+
+### Cambiado
+- Los perfiles iniciales se denominan Por defecto, Tarkov Low y Tarkov Full. El cambio solo afecta a las instalaciones nuevas.
 
 ### Corregido
-- Quien probó la 2.2.0 antes de publicarse no recibía el aviso de versión nueva, porque tenía el mismo número.
+- Las copias preliminares de la versión 1.4 no recibían la notificación de nueva versión.
 
-## [2.2.0]
-
-### Añadido
-- Exportar e importar perfiles en un archivo `.nbz`. Al importar eliges cuáles añadir y nunca se sustituyen los tuyos.
-- Imagen de prueba: una captura de Escape from Tarkov o una escena dibujada para ajustar un perfil sin entrar en el juego, con un botón para ver la pantalla sin perfil mientras lo mantienes pulsado.
-- Aviso cuando hay una versión nueva. Se consulta en GitHub una vez al día como mucho, nunca con un juego de tu lista abierto, y se puede desactivar. No descarga ni instala nada.
-
-## [2.1.0]
+## [1.4]
 
 ### Añadido
-- Instalador en español e inglés, sin permisos de administrador. Copia los ajustes de la versión suelta que tengas abierta, se actualiza encima y se quita desde Aplicaciones de Windows.
+- Exportación e importación de perfiles en archivos `.nbz`. La importación permite seleccionar los perfiles y no sustituye los existentes.
+- Imagen de prueba para ajustar los perfiles sin iniciar el juego: una captura de Escape from Tarkov o una ilustración, con comparación sin perfil.
+- Notificación de nuevas versiones. La consulta a GitHub se realiza como máximo una vez al día, nunca con un juego configurado en ejecución, y se puede desactivar. No se descarga ni se instala nada automáticamente.
+
+## [1.3]
+
+### Añadido
+- Instalador en español e inglés, sin permisos de administrador. Conserva la configuración de la versión portable en ejecución, permite actualizar sobre la instalación existente y se desinstala desde Aplicaciones de Windows.
 
 ### Cambiado
-- La versión instalada guarda los ajustes en la carpeta del usuario. La suelta los sigue guardando junto al `.exe`.
+- La versión instalada guarda la configuración en la carpeta del usuario. La versión portable la mantiene en la carpeta del archivo `.exe`.
 
-## [2.0.0]
+## [1.2]
 
 ### Añadido
-- Control de sombras: aclara solo las zonas oscuras, sin lavar el resto de la imagen.
-- Saturación (*digital vibrance*) en cada perfil, con gráficas NVIDIA. Al quitar el color vuelve la que tenías.
-- Pestaña Juegos: varios juegos, cada uno con su perfil y sus opciones de HDR.
-- Perfiles por monitor: puede haber uno distinto activo en cada monitor a la vez.
+- Control de sombras, que aclara únicamente las zonas oscuras de la imagen.
+- Saturación (*digital vibrance*) por perfil en gráficas NVIDIA. Al restablecer el color se recupera el valor original.
+- Pestaña Juegos, con un perfil y opciones de HDR para cada juego.
+- Perfiles por monitor, con un perfil activo independiente en cada uno.
 - Interfaz en español e inglés.
-- Recuperación: si la app se cierra de golpe, al volver a abrirla quita el color que quedó puesto.
-- Aviso breve en pantalla al cambiar de perfil o de HDR, con posición configurable. Se puede desactivar.
+- Recuperación tras un cierre inesperado: el color original se restablece al iniciar la aplicación.
+- Notificación en pantalla al cambiar el perfil o el HDR, con posición configurable y opción de desactivarla.
 
 ### Cambiado
-- Mover las barras ya no guarda el perfil: hay botones para guardar los cambios, guardarlos como un perfil nuevo o descartarlos.
-- Los ajustes de la versión 1 se convierten solos. El juego que tenías pasa a la pestaña Juegos.
-- Windows ya no rechaza las curvas muy extremas: se recortan a lo que admite.
+- Los controles deslizantes no guardan el perfil automáticamente. Los cambios se pueden guardar, guardar como un perfil nuevo o descartar.
+- La configuración de versiones anteriores se convierte automáticamente.
+- Las curvas extremas se limitan a los valores admitidos por Windows.
 
-## [1.1.0]
+## [1.1]
 
 ### Cambiado
-- Nuevo diseño en negro y gris con detalles en verde, y logo propio.
+- Nuevo diseño en negro y gris con detalles en verde, y nuevo logotipo.
 
 ### Añadido
-- Botón para activar y desactivar el HDR del monitor elegido.
-- Opción para desactivar el HDR al entrar en el juego y devolverlo al salir.
+- Activación y desactivación del HDR en el monitor seleccionado.
+- Desactivación automática del HDR al iniciar el juego y restauración al cerrarlo.
 
-## [1.0.0]
+## [1.0]
 
 ### Añadido
-- Perfiles de brillo, contraste y gamma con teclas globales.
-- Elección de monitor por modelo.
+- Perfiles de brillo, contraste y gamma con combinaciones de teclas globales.
+- Selección del monitor por modelo.
 - Activación manual o automática según el proceso del juego.
-- Inicio con Windows e icono junto al reloj.
+- Inicio con Windows e icono en el área de notificación de la barra de tareas.

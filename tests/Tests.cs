@@ -81,6 +81,17 @@ namespace NoBlackZone
                 if (kv.Value.Length == 0 || kv.Key.Contains("{0}") != kv.Value.Contains("{0}") || kv.Key.Contains("{1}") != kv.Value.Contains("{1}")) complete = false;
             L.Language = "en"; Check(complete && L.T("Perfiles") == "Profiles", "traduccion al ingles"); L.Language = "es";
 
+            var send = new Profile { Name = "Ñandú & co", Gamma = 1.75, Shadows = 30, Vibrance = 70, Brightness = -5, Contrast = 9, Mods = 3, Key = (int)Keys.D7, Monitor = "ruta-privada", MonitorName = "modelo" };
+            string shared = Share.Text(new[] { send }); var got = Share.Read(shared)[0];
+            Check(got.SameColor(send) && got.Name == send.Name && got.Key == send.Key && got.Mods == 3, "exportar e importar conserva el perfil");
+            Check(!shared.Contains("ruta-privada") && !shared.Contains("modelo") && got.Monitor == "", "el archivo no lleva datos del monitor");
+            var odd = Share.Read("{\"Profiles\":[{\"Name\":\"  \\n \",\"Gamma\":999,\"Shadows\":-8,\"Mods\":0,\"Key\":65},{\"Name\":\"F\",\"Mods\":0,\"Key\":120},{\"Name\":\"" + new string('x', 500) + "\",\"Mods\":64,\"Key\":65}]}");
+            Check(odd[0].Name == "Nuevo perfil" && odd[0].Gamma == 4 && odd[0].Shadows == 0 && odd[0].Key == 0 && odd[1].Key == 120 && odd[2].Name.Length == 30 && odd[2].Key == 0, "al importar corrige valores, nombres y teclas peligrosas");
+            bool rejects = true;
+            foreach (var junk in new[] { "", "hola", "[]", "{}", "null", "{\"Profiles\":5}", "{\"Profiles\":[]}", "{\"Profiles\":[7]}", "{\"Profiles\":[{\"Gamma\":\"x\"}]}" })
+                try { Share.Read(junk); rejects = false; } catch (InvalidDataException) { }
+            Check(rejects, "rechaza archivos que no son de perfiles");
+
             string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
             bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");
             Check(loose && Config.FolderFor(home).EndsWith("\\NoBlackZone") && !Config.FolderFor(home).StartsWith(home), "suelta guarda junto al exe; instalada, en la carpeta del usuario");

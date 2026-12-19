@@ -16,7 +16,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace NoBlackZone
 {
@@ -74,6 +74,21 @@ namespace NoBlackZone
             { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
             { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Importar", "Import" },
+            { "Exportar", "Export" },
+            { "Perfiles de NoBlackZone", "NoBlackZone profiles" },
+            { "perfiles", "profiles" },
+            { "Solo {0}", "Only {0}" },
+            { "Todos los perfiles", "All profiles" },
+            { "{0} exportado", "{0} exported" },
+            { "{0} perfiles exportados", "{0} profiles exported" },
+            { "Perfiles importados: {0}", "Profiles imported: {0}" },
+            { "No se ha podido exportar: {0}", "Could not export: {0}" },
+            { "No se ha podido importar: {0}", "Could not import: {0}" },
+            { "Ese archivo no contiene perfiles de NoBlackZone.", "That file does not contain NoBlackZone profiles." },
+            { "Importar perfiles", "Import profiles" },
+            { "Elige los que quieres añadir. Los tuyos no se modifican.", "Choose which ones to add. Yours are not changed." },
+            { "Cancelar", "Cancel" },
         };
     }
 
@@ -99,6 +114,15 @@ namespace NoBlackZone
         {
             return Shadows == p.Shadows && Brightness == p.Brightness && Contrast == p.Contrast && Vibrance == p.Vibrance
                 && Math.Round(Gamma * 100) == Math.Round(p.Gamma * 100);
+        }
+        static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
+        // Corrige los valores que se salgan de los limites
+        public void Fix()
+        {
+            Brightness = Clamp(Brightness, -100, 100); Contrast = Clamp(Contrast, -100, 99);
+            Shadows = Clamp(Shadows, 0, 100); Vibrance = Clamp(Vibrance, 0, 100);
+            Gamma = double.IsNaN(Gamma) ? 1.0 : Math.Max(0.5, Math.Min(4.0, Gamma));
+            if (Monitor == null) Monitor = "";
         }
         public override string ToString() { return Name; }
     }
@@ -162,8 +186,6 @@ namespace NoBlackZone
             return c;
         }
 
-        static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
-
         public static Config Load()
         {
             if (!File.Exists(FilePath)) return Defaults();
@@ -177,15 +199,7 @@ namespace NoBlackZone
                 if (!raw.ContainsKey("Games")) c.Games = new List<Game> { FromVersion1(raw) };
                 if (c.Games == null) c.Games = new List<Game>();
                 if (c.HdrPending == null) c.HdrPending = new List<string>();
-                foreach (var p in c.Profiles)
-                {
-                    p.Brightness = Clamp(p.Brightness, -100, 100);
-                    p.Contrast = Clamp(p.Contrast, -100, 99);
-                    p.Shadows = Clamp(p.Shadows, 0, 100);
-                    p.Vibrance = Clamp(p.Vibrance, 0, 100);
-                    p.Gamma = Math.Max(0.5, Math.Min(4.0, p.Gamma));
-                    if (p.Monitor == null) p.Monitor = "";
-                }
+                foreach (var p in c.Profiles) p.Fix();
                 return c;
             }
             catch (Exception)
@@ -231,6 +245,53 @@ namespace NoBlackZone
                     if (i == 5 || !(ex is IOException || ex is UnauthorizedAccessException)) throw;
                     System.Threading.Thread.Sleep(40);
                 }
+        }
+    }
+
+    // Archivo para compartir perfiles. No lleva datos de monitores ni de juegos.
+    public static class Share
+    {
+        public const string Extension = ".nbz";
+        const int MaxProfiles = 200, MaxName = 30;
+
+        public static string Text(IEnumerable<Profile> profiles)
+        {
+            var items = new List<object>();
+            foreach (var p in profiles)
+                items.Add(new { p.Name, p.Shadows, p.Brightness, p.Contrast, p.Gamma, p.Vibrance, p.Mods, p.Key });
+            return new JavaScriptSerializer().Serialize(new { NoBlackZone = 1, Profiles = items });
+        }
+
+        // Admite tambien un NoBlackZone.json. El archivo puede venir de cualquiera: se comprueba todo.
+        public static List<Profile> Read(string text)
+        {
+            var r = new List<Profile>();
+            try
+            {
+                var js = new JavaScriptSerializer();
+                var raw = (Dictionary<string, object>)js.DeserializeObject(text);
+                foreach (var o in (object[])raw["Profiles"])
+                {
+                    var p = js.ConvertToType<Profile>(o);
+                    if (p == null || r.Count == MaxProfiles) continue;
+                    p.Monitor = p.MonitorName = ""; p.Fix();
+                    p.Name = CleanName(p.Name);
+                    bool function = p.Key >= (int)Keys.F1 && p.Key <= (int)Keys.F24;
+                    if (p.Key < 8 || p.Key > 254 || (p.Mods & ~7) != 0 || ((p.Mods & 3) == 0 && !function)) p.Key = p.Mods = 0;   // sin Ctrl ni Alt bloquearia una tecla normal
+                    r.Add(p);
+                }
+            }
+            catch (Exception) { r.Clear(); }
+            if (r.Count == 0) throw new InvalidDataException(L.T("Ese archivo no contiene perfiles de NoBlackZone."));
+            return r;
+        }
+
+        static string CleanName(string n)
+        {
+            var b = new StringBuilder();
+            foreach (char ch in n ?? "") if (!char.IsControl(ch) && b.Length < MaxName) b.Append(ch);
+            n = b.ToString().Trim();
+            return n.Length > 0 ? n : L.T("Nuevo perfil");
         }
     }
 
@@ -1131,6 +1192,27 @@ namespace NoBlackZone
         }
     }
 
+    // Lista de perfiles de un archivo, para marcar cuales se anaden
+    public class ImportDialog : Form
+    {
+        readonly List<Profile> found; readonly CheckedListBox box = new CheckedListBox();
+        public ImportDialog(List<Profile> profiles)
+        {
+            found = profiles;
+            AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+            Text = L.T("Importar perfiles"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Panel; ForeColor = Theme.Text;
+            ClientSize = new Size(400, 340); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = ShowIcon = false; StartPosition = FormStartPosition.CenterParent;
+            MainForm.Lbl(this, L.T("Elige los que quieres añadir. Los tuyos no se modifican."), 16, 14, 372, true);
+            MainForm.Add(this, box, 16, 42, 368, 236); box.BackColor = Theme.Field; box.ForeColor = Theme.Text; box.BorderStyle = BorderStyle.None; box.CheckOnClick = true; box.IntegralHeight = false;
+            box.HandleCreated += delegate { Theme.DarkScroll(box); };
+            foreach (var p in found) box.Items.Add(p.Name + (p.Key == 0 ? "" : "   (" + HotkeyBox.Describe(p.Mods, p.Key) + ")"), true);
+            var ok = MainForm.Btn(this, L.T("Importar"), 144, 294, 116, true); ok.DialogResult = DialogResult.OK; AcceptButton = ok;
+            var no = MainForm.Btn(this, L.T("Cancelar"), 268, 294, 116, false); no.DialogResult = DialogResult.Cancel; CancelButton = no;
+        }
+        public List<Profile> Chosen() { var r = new List<Profile>(); foreach (int i in box.CheckedIndices) r.Add(found[i]); return r; }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+    }
+
     public class MainForm : Form
     {
         // Opcion de una lista de monitores
@@ -1205,12 +1287,12 @@ namespace NoBlackZone
         }
 
         // ---------- construccion de la ventana ----------
-        static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
+        internal static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
         { c.SetBounds(x, y, w, h); parent.Controls.Add(c); return c; }
-        static Label Lbl(Control p, string t, int x, int y, int w, bool dim)
+        internal static Label Lbl(Control p, string t, int x, int y, int w, bool dim)
         { var l = Add(p, new Label(), x - 3, y, w, 20); l.Text = t; l.ForeColor = dim ? Theme.Dim : Theme.Text; l.UseMnemonic = false; return l; }
         static void Title(Control p, string t, int x, int y, int w) { Lbl(p, t, x, y, w, false).Font = Theme.Head; }
-        static Button Btn(Control p, string t, int x, int y, int w, bool main)
+        internal static Button Btn(Control p, string t, int x, int y, int w, bool main)
         {
             var b = Add(p, new Button(), x, y, w, 32); b.Text = t; b.Font = Theme.Head; b.FlatStyle = FlatStyle.Flat;
             b.BackColor = main ? Theme.Accent : Theme.Field; b.ForeColor = main ? Theme.Back : Theme.Text;
@@ -1261,12 +1343,14 @@ namespace NoBlackZone
 
         void BuildProfiles(Control p)
         {
-            list = Lst(p, 384);
+            list = Lst(p, 344);
             list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); };
             list.DoubleClick += delegate { ShowNow(); };
-            Btn(p, L.T("Nuevo"), 16, 412, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
-            Btn(p, L.T("Duplicar"), 130, 412, 106, false).Click += delegate
+            Btn(p, L.T("Nuevo"), 16, 372, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
+            Btn(p, L.T("Duplicar"), 130, 372, 106, false).Click += delegate
             { if (Cur != null) { var c = Cur.Clone(); c.Key = c.Mods = 0; AddProfile(c); } };
+            Btn(p, L.T("Importar"), 16, 412, 106, false).Click += delegate { ImportProfiles(); };
+            var export = Btn(p, L.T("Exportar"), 130, 412, 106, false); export.Click += delegate { ExportMenu(export); };
             Btn(p, L.T("Eliminar"), 16, 452, 220, false).Click += delegate { DeleteProfile(); };
 
             Lbl(p, L.T("Nombre"), 260, 16, 200, true);
@@ -1506,6 +1590,62 @@ namespace NoBlackZone
         {
             p.Name = Unique(p.Name, p); cfg.Profiles.Add(p);
             FillList(cfg.Profiles.Count - 1); ProfilesChanged(); RegisterKeys(); name.Focus(); name.SelectAll();
+        }
+
+        // ---------- compartir perfiles ----------
+        static string Filter(string patterns) { return L.T("Perfiles de NoBlackZone") + "|" + patterns; }
+
+        void ExportMenu(Control under)
+        {
+            var p = Cur; if (p == null) return; var m = DarkMenu();
+            m.Items.Add(L.T("Solo {0}", p.Name).Replace("&", "&&"), null, delegate { Export(new[] { p }, p.Name); });
+            m.Items.Add(L.T("Todos los perfiles"), null, delegate { Export(cfg.Profiles.ToArray(), "NoBlackZone - " + L.T("perfiles")); });
+            m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
+            m.Show(under, new Point(0, under.Height));
+        }
+
+        void Export(Profile[] which, string fileName)
+        {
+            foreach (char ch in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(ch, '_');
+            using (var d = new SaveFileDialog { Filter = Filter("*" + Share.Extension), FileName = fileName + Share.Extension, AddExtension = true })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    Files.Write(d.FileName, Share.Text(which));
+                    status.Text = which.Length == 1 ? L.T("{0} exportado", which[0].Name) : L.T("{0} perfiles exportados", which.Length);
+                }
+                catch (Exception ex) { MessageBox.Show(this, L.T("No se ha podido exportar: {0}", ex.Message), Text); }
+            }
+        }
+
+        void ImportProfiles()
+        {
+            using (var d = new OpenFileDialog { Filter = Filter("*" + Share.Extension + ";*.json") })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    if (new FileInfo(d.FileName).Length > 1 << 20) throw new InvalidDataException(L.T("Ese archivo no contiene perfiles de NoBlackZone."));
+                    var found = Share.Read(File.ReadAllText(d.FileName, Encoding.UTF8));
+                    using (var pick = new ImportDialog(found)) if (pick.ShowDialog(this) == DialogResult.OK) AddImported(pick.Chosen());
+                }
+                catch (Exception ex) { MessageBox.Show(this, L.T("No se ha podido importar: {0}", ex.Message), Text); }
+            }
+        }
+
+        // Nunca sustituye: si el nombre existe se numera, y si la tecla esta usada entra sin tecla
+        public void AddImported(List<Profile> found)
+        {
+            if (found.Count == 0) return;
+            foreach (var p in found)
+            {
+                p.Name = Unique(p.Name, p);
+                if (cfg.Profiles.Exists(x => x.Key != 0 && x.Key == p.Key && x.Mods == p.Mods)) p.Key = p.Mods = 0;
+                cfg.Profiles.Add(p);
+            }
+            FillList(cfg.Profiles.Count - found.Count); ProfilesChanged(); RegisterKeys();
+            status.Text = L.T("Perfiles importados: {0}", found.Count);
         }
 
         void DeleteProfile()

@@ -2,6 +2,11 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- Aviso breve en pantalla al cambiar de perfil o de HDR, con posición configurable. Se puede desactivar.
+
 ## [1.1.0]
 
 ### Cambiado

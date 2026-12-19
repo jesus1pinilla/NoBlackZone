@@ -12,6 +12,7 @@ Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rá
 
 - Crea perfiles de sombras, brillo, contraste, gamma y saturación, y los aplica con una tecla.
 - El control de sombras aclara solo lo oscuro, sin lavar el resto de la imagen.
+- Trae una imagen de prueba para ajustar los perfiles sin entrar en el juego, y los comparte en un archivo.
 - Cada perfil puede ir a un monitor distinto, y puede haber uno activo en cada monitor a la vez. Reconoce el monitor por su modelo, así que no se confunde si un driver cambia la numeración.
 - Al abrir cada juego puede aplicar un perfil y desactivar el HDR, y lo deshace al cerrarlo.
 - Muestra un aviso breve en pantalla al cambiar de perfil o de HDR.
@@ -21,6 +22,8 @@ Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rá
 Se puede instalar o usar como un único `.exe` suelto. No pide permisos de administrador.
 
 ![Pestaña de juegos](docs/juegos.png)
+
+![Imagen de prueba](docs/imagen-de-prueba.png)
 
 ## Requisitos
 
@@ -43,6 +46,8 @@ Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado e
 | Ctrl+Alt+8 | FULL | Contraste 5, gamma 2,5 |
 
 Los ajustes se guardan en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la instalas, o junto al `.exe` si usas la suelta. Al instalar, se copian los de la versión suelta que tengas abierta. Al cerrar la ventana la app sigue junto al reloj; para cerrarla del todo, clic derecho en el icono y **Salir**.
+
+**Conexión a internet:** la app solo consulta en GitHub, una vez al día como mucho, si hay una versión nueva. No envía tus perfiles ni tus ajustes, y no descarga nada sola. Se desactiva en **Configuración**.
 
 Los archivos no están firmados, así que Windows SmartScreen puede mostrar un aviso.
 

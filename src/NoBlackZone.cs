@@ -1390,7 +1390,7 @@ namespace NoBlackZone
     // Lista de perfiles de un archivo, para marcar cuales se anaden
     public class ImportDialog : Form
     {
-        readonly List<Profile> found; readonly CheckedListBox box = new CheckedListBox();
+        readonly List<Profile> found; readonly List<Check> boxes = new List<Check>();
         public ImportDialog(List<Profile> profiles)
         {
             found = profiles;
@@ -1398,13 +1398,17 @@ namespace NoBlackZone
             Text = L.T("Importar perfiles"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Panel; ForeColor = Theme.Text;
             ClientSize = new Size(400, 340); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = ShowIcon = false; StartPosition = FormStartPosition.CenterParent;
             MainForm.Lbl(this, L.T("Elige los que quieres añadir. Los tuyos no se modifican."), 16, 14, 372, true);
-            MainForm.Add(this, box, 16, 42, 368, 236); box.BackColor = Theme.Field; box.ForeColor = Theme.Text; box.BorderStyle = BorderStyle.None; box.CheckOnClick = true; box.IntegralHeight = false;
+            var box = MainForm.Add(this, new Panel(), 16, 42, 368, 236); box.BackColor = Theme.Field; box.AutoScroll = true;
             box.HandleCreated += delegate { Theme.DarkScroll(box); };
-            foreach (var p in found) box.Items.Add(p.Name + (p.Key == 0 ? "" : "   (" + HotkeyBox.Describe(p.Mods, p.Key) + ")"), true);
+            foreach (var p in found)
+            {
+                var k = MainForm.Add(box, new Check(), 10, 8 + boxes.Count * 28, 330, 26); k.Checked = true; boxes.Add(k);
+                k.Text = p.Name + (p.Key == 0 ? "" : "   (" + HotkeyBox.Describe(p.Mods, p.Key) + ")"); k.UseMnemonic = false;
+            }
             var ok = MainForm.Btn(this, L.T("Importar"), 144, 294, 116, true); ok.DialogResult = DialogResult.OK; AcceptButton = ok;
             var no = MainForm.Btn(this, L.T("Cancelar"), 268, 294, 116, false); no.DialogResult = DialogResult.Cancel; CancelButton = no;
         }
-        public List<Profile> Chosen() { var r = new List<Profile>(); foreach (int i in box.CheckedIndices) r.Add(found[i]); return r; }
+        public List<Profile> Chosen() { var r = new List<Profile>(); for (int i = 0; i < boxes.Count; i++) if (boxes[i].Checked) r.Add(found[i]); return r; }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
     }
 

@@ -2,6 +2,13 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [2.2.0]
+
+### Añadido
+- Exportar e importar perfiles en un archivo `.nbz`. Al importar eliges cuáles añadir y nunca se sustituyen los tuyos.
+- Imagen de prueba: una escena oscura para ajustar un perfil sin entrar en el juego, con un botón para ver la pantalla sin perfil mientras lo mantienes pulsado.
+- Aviso cuando hay una versión nueva. Se consulta en GitHub una vez al día como mucho, nunca con un juego de tu lista abierto, y se puede desactivar. No descarga ni instala nada.
+
 ## [2.1.0]
 
 ### Añadido

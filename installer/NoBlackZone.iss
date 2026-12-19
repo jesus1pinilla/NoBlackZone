@@ -151,6 +151,19 @@ begin
     RegWriteStringValue(HKCU, RunKey, 'NoBlackZone', '"' + ExpandConstant('{app}\NoBlackZone.exe') + '" --bandeja');
 end;
 
+// Actualizacion desde la propia aplicacion (/ABRIR=1): vuelve a abrirla al acabar, tambien si la instalacion falla
+procedure DeinitializeSetup;
+var
+  Exe: String;
+  Code: Integer;
+begin
+  if ExpandConstant('{param:ABRIR|0}') <> '1' then exit;
+  Exe := ExpandConstant('{localappdata}\Programs\NoBlackZone\NoBlackZone.exe');
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B7C52-3C1F-4B57-9A55-2B1C7B0E9D41}_is1', 'InstallLocation', Exe) then
+    Exe := AddBackslash(Exe) + 'NoBlackZone.exe';
+  if FileExists(Exe) and not CheckForMutexes(Mutex) then Exec(Exe, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
 function InitializeUninstall: Boolean;
 begin
   Result := CloseApp;

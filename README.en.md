@@ -18,7 +18,7 @@ Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monit
 - Shows an on-screen notification when the profile or HDR changes.
 - Reapplies the profile if the game or Windows removes it, and the original color after an unexpected shutdown.
 - Real-time adjustment with sliders or by dragging the color curve.
-- Built-in version history.
+- Automatic updates and built-in version history.
 - Available in English and Spanish.
 
 Available with an installer or as a single portable `.exe` file. Administrator rights are not required.
@@ -30,7 +30,7 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
 ## Usage
 
 1. Download one of the two versions:
-   - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. To update, run the new installer; your settings are kept.
+   - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. Settings are kept when updating.
    - [**Portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): a single file that runs without installing anything.
 2. Open it and choose the default monitor and the language in **Settings**.
 3. Use the initial keyboard shortcuts or change them in **Profiles**: Ctrl+Alt+0 (Default), Ctrl+Alt+9 (Tarkov Low) and Ctrl+Alt+8 (Tarkov Full).
@@ -39,7 +39,7 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
 
 Settings are stored in `NoBlackZone.json`: in `%LOCALAPPDATA%\NoBlackZone` when installed, or next to the `.exe` when portable. The installer copies them from a portable version if it is running. The files are not signed, so Windows SmartScreen may show a warning.
 
-**Internet access:** the application only checks GitHub, at most once a day, for a new version. It does not send your profiles or settings, and does not download files automatically. The check can be turned off in **Settings**.
+**Internet access:** the application only checks GitHub, at most once a day, for a new version. The update is only downloaded and installed when **Update** is selected, and its SHA-256 hash is verified. Profiles and settings are not sent. The check can be turned off in **Settings**.
 
 ## Games and anti-cheat
 

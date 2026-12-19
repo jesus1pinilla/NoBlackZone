@@ -18,7 +18,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
 // El cuarto numero es 0 en las versiones publicadas y 1, 2... en las de prueba
-[assembly: AssemblyVersion("1.5.0.2")]
+[assembly: AssemblyVersion("1.5.0.4")]
 
 namespace NoBlackZone
 {
@@ -76,6 +76,13 @@ namespace NoBlackZone
             { "Combinaciones en uso por otro programa: {0}", "Shortcuts in use by another program: {0}" },
             { "No se ha podido configurar el inicio con Windows: {0}", "Could not configure startup with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Descargando… {0} %", "Downloading… {0} %" },
+            { "Instalando…", "Installing…" },
+            { "Hay un juego en ejecución. Ciérrelo antes de actualizar.", "A game is running. Close it before updating." },
+            { "Hay perfiles con cambios sin guardar. ¿Desea actualizar sin guardarlos?", "Some profiles have unsaved changes. Update without saving them?" },
+            { "No se ha podido actualizar: {0}\n\n¿Desea abrir la página de descarga?", "Could not update: {0}\n\nOpen the download page?" },
+            { "La descarga no es válida.", "The download is not valid." },
+            { "El instalador ha devuelto el código {0}.", "The installer returned code {0}." },
             { "Curva de color. Sus puntos se pueden arrastrar para ajustar sombras, gamma, brillo y contraste.", "Color curve. Its points can be dragged to adjust shadows, gamma, brightness and contrast." },
             { "{0} (prueba {1})", "{0} (test {1})" },
             { "Cerrar imagen", "Close image" },
@@ -107,7 +114,7 @@ namespace NoBlackZone
             { "Buscando…", "Checking…" },
             { "La aplicación está actualizada.", "The application is up to date." },
             { "No se ha podido comprobar. Inténtelo más tarde.", "Could not check. Try again later." },
-            { "Descargar versión {0}", "Download version {0}" },
+            { "Actualizar a la versión {0}", "Update to version {0}" },
             { "Nueva versión disponible: {0}", "New version available: {0}" },
             { "Imagen de prueba", "Test image" },
             { "Mantener pulsado: ver sin perfil", "Hold to view without profile" },
@@ -300,6 +307,7 @@ namespace NoBlackZone
     {
         public const string Page = "https://github.com/jesus1pinilla/NoBlackZone/releases/latest";
         const string Api = "https://api.github.com/repos/jesus1pinilla/NoBlackZone/releases/latest";
+        const string Files = "https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/";
 
         public static Version Current { get { var v = Assembly.GetExecutingAssembly().GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
 
@@ -314,7 +322,49 @@ namespace NoBlackZone
             if (!Version.TryParse(tag, out v)) return null;
             return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         }
-        public static bool IsNew(string tag) { var v = Parse(tag); return v != null && (v > Current || v == Current && Trial > 0); }   // quien tiene la de prueba recibe la publicada
+        // Las copias de prueba ignoran la 2.2.1, que es la 1.4.1 con la numeracion antigua
+        public static bool IsNew(string tag) { var v = Parse(tag); if (Trial > 0 && v == new Version(2, 2, 1)) return false; return v != null && (v > Current || v == Current && Trial > 0); }   // quien tiene la de prueba recibe la publicada
+
+        // Descarga un archivo de la ultima version publicada y lo comprueba: huella SHA-256 y numero de version
+        public static void Fetch(string name, string target, Action<int> progress)
+        {
+            string hash = null;
+            using (var m = new MemoryStream())
+            {
+                Download("SHA256.txt", m, 1 << 16, null);
+                foreach (var line in Encoding.ASCII.GetString(m.ToArray()).Split('\n'))
+                {
+                    var p = line.Trim().Split(new[] { ' ', '*' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (p.Length == 2 && p[1] == name) hash = p[0];
+                }
+            }
+            string got;
+            using (var f = new FileStream(target, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            {
+                Download(name, f, 200 << 20, progress);
+                f.Position = 0; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "");
+            }
+            if (hash == null || !got.Equals(hash, StringComparison.OrdinalIgnoreCase) || !IsNew((FileVersionInfo.GetVersionInfo(target).FileVersion ?? "").Trim()))
+                throw new InvalidDataException(L.T("La descarga no es válida."));
+        }
+
+        static void Download(string name, Stream to, int limit, Action<int> progress)
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+            var q = (HttpWebRequest)WebRequest.Create(Files + name); q.UserAgent = "NoBlackZone"; q.Timeout = q.ReadWriteTimeout = 20000;
+            using (var a = q.GetResponse()) using (var s = a.GetResponseStream())
+            {
+                if (a.ResponseUri.Scheme != q.RequestUri.Scheme) throw new InvalidDataException(L.T("La descarga no es válida."));   // nunca de https a http
+                var b = new byte[65536]; long sum = 0, total = a.ContentLength; int n, last = -1;
+                while ((n = s.Read(b, 0, b.Length)) > 0)
+                {
+                    sum += n; if (sum > limit) throw new InvalidDataException(L.T("La descarga no es válida."));
+                    to.Write(b, 0, n); int pct = total > 0 ? (int)(sum * 100 / total) : 0;
+                    if (progress != null && pct != last) { last = pct; progress(pct); }
+                }
+                if (total > 0 && sum != total) throw new InvalidDataException(L.T("La descarga no es válida."));
+            }
+        }
 
         // Llama a done con la version publicada, o con null si no se ha podido saber
         public static void Check(Action<Version> done)
@@ -1774,12 +1824,76 @@ namespace NoBlackZone
 
         void ShowUpdate()
         {
-            updateBtn.Visible = HasUpdate; status.Width = updateBtn.Visible ? updateBtn.Left - status.Left - 10 : updateBtn.Right - status.Left;
-            updateBtn.Text = L.T("Descargar versión {0}", NewName);
+            updateBtn.Visible = HasUpdate || updating; status.Width = updateBtn.Visible ? updateBtn.Left - status.Left - 10 : updateBtn.Right - status.Left;
+            if (!updating) updateBtn.Text = L.T("Actualizar a la versión {0}", NewName);
             updateText.Text = HasUpdate ? L.T("Nueva versión disponible: {0}", NewName) : "";
         }
 
         static void OpenDownload() { try { Process.Start(Updates.Page); } catch (Exception) { } }
+
+        // ---------- actualizar ----------
+        bool updating;
+        static string UpdateFolder { get { return Path.Combine(Path.GetTempPath(), "NoBlackZone-actualizacion"); } }
+        static string Old { get { return Application.ExecutablePath + ".anterior"; } }
+
+        // Restos de la actualizacion anterior
+        public static void CleanUpdate()
+        {
+            try { if (Directory.Exists(UpdateFolder)) Directory.Delete(UpdateFolder, true); } catch (Exception) { }
+            try { File.Delete(Old); } catch (Exception) { }
+        }
+
+        void StartUpdate()
+        {
+            if (updating || !HasUpdate) return;
+            if (!Visible) Open();
+            if (engine.Playing) { MessageBox.Show(this, L.T("Hay un juego en ejecución. Ciérrelo antes de actualizar."), Text); return; }
+            if (drafts.Count > 0 && MessageBox.Show(this, L.T("Hay perfiles con cambios sin guardar. ¿Desea actualizar sin guardarlos?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            updating = true; updateBtn.Enabled = false; updateBtn.Text = L.T("Descargando… {0} %", 0);
+            bool installed = File.Exists(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "unins000.exe"));
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { if (installed) UpdateInstalled(); else UpdatePortable(); }
+                catch (Exception ex) { OnUi(() => UpdateFailed(ex.Message)); }
+            });
+        }
+
+        void OnUi(Action what) { try { BeginInvoke(what); } catch (InvalidOperationException) { } }
+        void Progress(int pct) { OnUi(() => { if (updating) updateBtn.Text = L.T("Descargando… {0} %", pct); }); }
+
+        // El instalador cierra esta copia, instala la nueva y la abre. Si falla antes de cerrarla, se avisa aqui.
+        void UpdateInstalled()
+        {
+            CleanUpdate(); Directory.CreateDirectory(UpdateFolder);
+            string setup = Path.Combine(UpdateFolder, "NoBlackZone-Instalador.exe"); Updates.Fetch("NoBlackZone-Instalador.exe", setup, Progress);
+            OnUi(() => updateBtn.Text = L.T("Instalando…"));
+            using (var p = Process.Start(new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /ABRIR=1") { UseShellExecute = false }))
+            {
+                p.WaitForExit(); int code = p.ExitCode;
+                OnUi(() => UpdateFailed(L.T("El instalador ha devuelto el código {0}.", code)));   // si todo va bien, aqui ya no se llega
+            }
+        }
+
+        // La version portable se cambia por la nueva en la misma carpeta. Windows deja renombrar un programa abierto, pero no sustituirlo.
+        void UpdatePortable()
+        {
+            string exe = Application.ExecutablePath, fresh = exe + ".nuevo";
+            try
+            {
+                Updates.Fetch("NoBlackZone.exe", fresh, Progress);
+                File.Delete(Old); File.Move(exe, Old);
+                try { File.Move(fresh, exe); Process.Start(new ProcessStartInfo(exe, "--espera " + Process.GetCurrentProcess().Id) { UseShellExecute = false }).Dispose(); }
+                catch (Exception) { File.Delete(exe); File.Move(Old, exe); throw; }
+            }
+            finally { try { File.Delete(fresh); } catch (Exception) { } }
+            OnUi(Quit);
+        }
+
+        void UpdateFailed(string why)
+        {
+            updating = false; updateBtn.Enabled = true; ShowUpdate();
+            if (MessageBox.Show(this, L.T("No se ha podido actualizar: {0}\n\n¿Desea abrir la página de descarga?", why), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) OpenDownload();
+        }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
 
@@ -1926,7 +2040,7 @@ namespace NoBlackZone
                 bodies[i] = Add(pages[i], new Panel(), 0, 0, 728, 500); bodies[i].BackColor = Theme.Panel;
             }
             status = Lbl(this, "", 18, 634, 724, false); status.AutoEllipsis = true;
-            updateBtn = Btn(this, "", 564, 628, 180, true); updateBtn.Visible = false; updateBtn.Click += delegate { OpenDownload(); };
+            updateBtn = Btn(this, "", 524, 628, 220, true); updateBtn.Visible = false; updateBtn.EnabledChanged += delegate { updateBtn.BackColor = updateBtn.Enabled ? Theme.Accent : Theme.Field; }; updateBtn.Enabled = !updating; updateBtn.Click += delegate { StartUpdate(); };
             BuildProfiles(bodies[0]); BuildGames(bodies[1]); BuildSettings(bodies[2]);
             Lbl(bodies[3], L.T("Seleccione una versión para consultar sus cambios."), 20, 16, 600, true);
             var changes = Stretch(Add(bodies[3], new ChangesView(), 20, 44, 692, 440), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
@@ -2617,7 +2731,7 @@ namespace NoBlackZone
                 var h = engine.HdrState(); hd.Enabled = h != null;
                 hd.Text = h == null ? L.T("HDR no disponible") : h == true ? L.T("Desactivar HDR") : L.T("Activar HDR");
             };
-            if (HasUpdate) m.Items.Add(L.T("Descargar versión {0}", NewName), null, delegate { OpenDownload(); });
+            if (HasUpdate) m.Items.Add(L.T("Actualizar a la versión {0}", NewName), null, delegate { StartUpdate(); });
             m.Items.Add(L.T("Abrir"), null, delegate { Open(); });
             m.Items.Add(L.T("Salir"), null, delegate { Quit(); });
             tray.ContextMenuStrip = m; if (old != null) old.Dispose();
@@ -2648,7 +2762,7 @@ namespace NoBlackZone
         protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); Application.ExitThread(); }
         public void Quit()
         {
-            if (drafts.Count > 0 && MessageBox.Show(this, L.T("Hay perfiles con cambios sin guardar. ¿Desea salir sin guardarlos?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (!updating && drafts.Count > 0 && MessageBox.Show(this, L.T("Hay perfiles con cambios sin guardar. ¿Desea salir sin guardarlos?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             reallyExit = true; Close();
         }
     }
@@ -2665,6 +2779,10 @@ namespace NoBlackZone
 #if TEST
             Tests.Run(args); return;
 #else
+            // tras actualizar la version portable: deja que la anterior guarde y se cierre
+            int wait = Array.IndexOf(args, "--espera"), id;
+            if (wait >= 0 && wait + 1 < args.Length && int.TryParse(args[wait + 1], out id))
+                try { using (var old = Process.GetProcessById(id)) old.WaitForExit(15000); } catch (Exception) { }
             bool first;
             using (var mutex = new Mutex(true, "NoBlackZone_instancia", out first))
             using (var ev = new EventWaitHandle(false, EventResetMode.AutoReset, "NoBlackZone_abrir"))
@@ -2672,7 +2790,7 @@ namespace NoBlackZone
             {
                 if (!first) { ev.Set(); return; }
                 var f = new MainForm(Config.Load(), Array.IndexOf(args, "--bandeja") < 0);
-                var h = f.Handle;
+                var h = f.Handle; MainForm.CleanUpdate();
                 ThreadPool.RegisterWaitForSingleObject(ev, delegate { try { f.BeginInvoke((Action)f.Open); } catch (InvalidOperationException) { } }, null, -1, false);
                 ThreadPool.RegisterWaitForSingleObject(quit, delegate { try { f.BeginInvoke((Action)f.Quit); } catch (InvalidOperationException) { } }, null, -1, false);
                 Application.Run(f);

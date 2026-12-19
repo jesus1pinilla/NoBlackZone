@@ -19,7 +19,7 @@ Perfiles de color para Windows, independientes por monitor y con combinaciones d
 - Aplicación automática de un perfil y desactivación del HDR durante la ejecución de cada juego.
 - Notificación en pantalla al cambiar el perfil o el HDR.
 - Restauración del perfil si el juego o Windows lo modifican, y del color original tras un cierre inesperado.
-- Historial de versiones integrado.
+- Actualización automática e historial de versiones integrado.
 - Interfaz en español e inglés.
 
 Disponible con instalador o como un único archivo `.exe` portable. No requiere permisos de administrador.
@@ -35,7 +35,7 @@ Windows 10 u 11 con .NET Framework 4.x (incluido en el sistema). Probado únicam
 ## Uso
 
 1. Descargue una de las dos versiones o compile el código fuente:
-   - [**Instalador**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recomendado): crea los accesos directos y se desinstala desde Aplicaciones de Windows. Para actualizar, ejecute el instalador de la nueva versión; la configuración se conserva.
+   - [**Instalador**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recomendado): crea los accesos directos y se desinstala desde Aplicaciones de Windows. La configuración se conserva al actualizar.
    - [**Versión portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): un único archivo que no requiere instalación.
 2. Inicie la aplicación y seleccione el monitor predeterminado y el idioma en **Configuración**.
 3. Utilice las combinaciones de teclas iniciales o modifíquelas en **Perfiles**.
@@ -50,7 +50,7 @@ Windows 10 u 11 con .NET Framework 4.x (incluido en el sistema). Probado únicam
 
 La configuración se guarda en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la aplicación está instalada, o en la carpeta del archivo `.exe` en la versión portable. Durante la instalación se copia la configuración de la versión portable en ejecución. Al cerrar la ventana, la aplicación permanece en el área de notificación de la barra de tareas; para finalizarla, haga clic derecho en su icono y seleccione **Salir**.
 
-**Conexión a internet:** la aplicación solo consulta en GitHub, como máximo una vez al día, si existe una nueva versión. No envía perfiles ni datos de configuración y no descarga archivos automáticamente. La consulta se puede desactivar en **Configuración**.
+**Conexión a internet:** la aplicación solo consulta en GitHub, como máximo una vez al día, si existe una nueva versión. La actualización solo se descarga e instala al seleccionar **Actualizar**, y se verifica su huella SHA-256. No se envían perfiles ni datos de configuración. La consulta se puede desactivar en **Configuración**.
 
 Los archivos no están firmados digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia.
 

@@ -5,6 +5,7 @@ The application displays this file in its Versions tab. The Spanish version is [
 ## [1.5]
 
 ### Added
+- Automatic update: selecting the Update button downloads the new version, verifies it, installs it and restarts the application. Available in the installed and portable versions.
 - Interactive color curve: each point controls one setting (shadows, gamma, brightness or contrast) and stays in sync with its slider. Double-clicking a point restores its neutral value.
 - Summary of changes the first time the application starts after an update.
 - Versions tab, with the change history.

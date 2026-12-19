@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Management;
+using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -16,7 +17,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace NoBlackZone
 {
@@ -74,6 +75,37 @@ namespace NoBlackZone
             { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
             { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Pasillo (dibujado)", "Corridor (drawn)" },
+            { "Escape from Tarkov - Túnel", "Escape from Tarkov - Tunnel" },
+            { "Imagen", "Image" },
+            { "Ajusta hasta distinguir las paredes y el suelo, sin que los negros se vuelvan grises. Es una guía: cada mapa tiene su luz.", "Adjust until you can make out the walls and the floor, without blacks turning grey. It is a guide: every map has its own light." },
+            { "Avisar cuando haya una versión nueva (lo mira en GitHub una vez al día)", "Tell me when there is a new version (checks GitHub once a day)" },
+            { "Versión {0}", "Version {0}" },
+            { "Buscar versión nueva", "Check for updates" },
+            { "Buscando…", "Checking…" },
+            { "Tienes la última versión.", "You have the latest version." },
+            { "No se ha podido comprobar. Inténtalo más tarde.", "Could not check. Try again later." },
+            { "Descargar la {0}", "Download {0}" },
+            { "Hay una versión nueva: {0}", "New version available: {0}" },
+            { "Imagen de prueba", "Test image" },
+            { "Mantén pulsado para ver sin perfil", "Hold to see without the profile" },
+            { "Sin perfil", "No profile" },
+            { "Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz.", "Adjust until you can see the three figures while square 0 still looks black. It is a guide: every map has its own light." },
+            { "Importar", "Import" },
+            { "Exportar", "Export" },
+            { "Perfiles de NoBlackZone", "NoBlackZone profiles" },
+            { "perfiles", "profiles" },
+            { "Solo {0}", "Only {0}" },
+            { "Todos los perfiles", "All profiles" },
+            { "{0} exportado", "{0} exported" },
+            { "{0} perfiles exportados", "{0} profiles exported" },
+            { "Perfiles importados: {0}", "Profiles imported: {0}" },
+            { "No se ha podido exportar: {0}", "Could not export: {0}" },
+            { "No se ha podido importar: {0}", "Could not import: {0}" },
+            { "Ese archivo no contiene perfiles de NoBlackZone.", "That file does not contain NoBlackZone profiles." },
+            { "Importar perfiles", "Import profiles" },
+            { "Elige los que quieres añadir. Los tuyos no se modifican.", "Choose which ones to add. Yours are not changed." },
+            { "Cancelar", "Cancel" },
         };
     }
 
@@ -99,6 +131,15 @@ namespace NoBlackZone
         {
             return Shadows == p.Shadows && Brightness == p.Brightness && Contrast == p.Contrast && Vibrance == p.Vibrance
                 && Math.Round(Gamma * 100) == Math.Round(p.Gamma * 100);
+        }
+        static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
+        // Corrige los valores que se salgan de los limites
+        public void Fix()
+        {
+            Brightness = Clamp(Brightness, -100, 100); Contrast = Clamp(Contrast, -100, 99);
+            Shadows = Clamp(Shadows, 0, 100); Vibrance = Clamp(Vibrance, 0, 100);
+            Gamma = double.IsNaN(Gamma) ? 1.0 : Math.Max(0.5, Math.Min(4.0, Gamma));
+            if (Monitor == null) Monitor = "";
         }
         public override string ToString() { return Name; }
     }
@@ -132,6 +173,10 @@ namespace NoBlackZone
         public bool LivePreview { get; set; }
         public bool ShowNotice { get; set; }
         public int NoticePlace { get; set; }           // indice de Notice.Places
+        public bool CheckUpdates { get; set; }
+        public string LastCheck { get; set; }          // dia de la ultima consulta, aaaa-mm-dd
+        public string NewVersion { get; set; }         // version mas nueva que se ha visto
+        public string Scene { get; set; }              // imagen de prueba elegida; "" = la dibujada
         public List<string> HdrPending { get; set; }   // monitores cuyo HDR apago la app y hay que devolver
 
         public Config()
@@ -139,7 +184,7 @@ namespace NoBlackZone
             Profiles = new List<Profile>(); Games = new List<Game>();
             Monitor = ""; MonitorName = "";
             Language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en";
-            KeepApplied = true; LivePreview = true; ShowNotice = true; HdrPending = new List<string>();
+            KeepApplied = true; LivePreview = true; ShowNotice = true; CheckUpdates = true; LastCheck = NewVersion = ""; Scene = SceneImage.All[0].File; HdrPending = new List<string>();
         }
 
         // Instalada: en la carpeta de datos del usuario. Suelta: junto al .exe.
@@ -162,8 +207,6 @@ namespace NoBlackZone
             return c;
         }
 
-        static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
-
         public static Config Load()
         {
             if (!File.Exists(FilePath)) return Defaults();
@@ -177,15 +220,7 @@ namespace NoBlackZone
                 if (!raw.ContainsKey("Games")) c.Games = new List<Game> { FromVersion1(raw) };
                 if (c.Games == null) c.Games = new List<Game>();
                 if (c.HdrPending == null) c.HdrPending = new List<string>();
-                foreach (var p in c.Profiles)
-                {
-                    p.Brightness = Clamp(p.Brightness, -100, 100);
-                    p.Contrast = Clamp(p.Contrast, -100, 99);
-                    p.Shadows = Clamp(p.Shadows, 0, 100);
-                    p.Vibrance = Clamp(p.Vibrance, 0, 100);
-                    p.Gamma = Math.Max(0.5, Math.Min(4.0, p.Gamma));
-                    if (p.Monitor == null) p.Monitor = "";
-                }
+                foreach (var p in c.Profiles) p.Fix();
                 return c;
             }
             catch (Exception)
@@ -231,6 +266,93 @@ namespace NoBlackZone
                     if (i == 5 || !(ex is IOException || ex is UnauthorizedAccessException)) throw;
                     System.Threading.Thread.Sleep(40);
                 }
+        }
+    }
+
+    // Mira en GitHub si hay una version mas nueva. No envia datos del usuario y no descarga ni instala nada.
+    public static class Updates
+    {
+        public const string Page = "https://github.com/jesus1pinilla/NoBlackZone/releases/latest";
+        const string Api = "https://api.github.com/repos/jesus1pinilla/NoBlackZone/releases/latest";
+
+        public static Version Current { get { var v = Assembly.GetExecutingAssembly().GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
+
+        // "v2.3.0" -> 2.3.0; null si no se entiende
+        public static Version Parse(string tag)
+        {
+            Version v; tag = (tag ?? "").Trim().TrimStart('v', 'V');
+            if (!Version.TryParse(tag, out v)) return null;
+            return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        }
+        public static bool IsNew(string tag) { var v = Parse(tag); return v != null && v > Current; }
+
+        // Llama a done con la version publicada, o con null si no se ha podido saber
+        public static void Check(Action<Version> done)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Version v = null;
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+                    var q = (HttpWebRequest)WebRequest.Create(Api);
+                    q.UserAgent = "NoBlackZone"; q.Accept = "application/vnd.github+json"; q.Timeout = q.ReadWriteTimeout = 10000;
+                    using (var a = q.GetResponse()) using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8))
+                    {
+                        var o = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(s.ReadToEnd());
+                        v = Parse(o["tag_name"] as string);
+                    }
+                }
+                catch (Exception) { }   // sin conexion o respuesta rara: se vuelve a mirar mas tarde
+                done(v);
+            });
+        }
+    }
+
+    // Archivo para compartir perfiles. No lleva datos de monitores ni de juegos.
+    public static class Share
+    {
+        public const string Extension = ".nbz";
+        const int MaxProfiles = 200, MaxName = 30;
+
+        public static string Text(IEnumerable<Profile> profiles)
+        {
+            var items = new List<object>();
+            foreach (var p in profiles)
+                items.Add(new { p.Name, p.Shadows, p.Brightness, p.Contrast, p.Gamma, p.Vibrance, p.Mods, p.Key });
+            return new JavaScriptSerializer().Serialize(new { NoBlackZone = 1, Profiles = items });
+        }
+
+        // Admite tambien un NoBlackZone.json. El archivo puede venir de cualquiera: se comprueba todo.
+        public static List<Profile> Read(string text)
+        {
+            var r = new List<Profile>();
+            try
+            {
+                var js = new JavaScriptSerializer();
+                var raw = (Dictionary<string, object>)js.DeserializeObject(text);
+                foreach (var o in (object[])raw["Profiles"])
+                {
+                    var p = js.ConvertToType<Profile>(o);
+                    if (p == null || r.Count == MaxProfiles) continue;
+                    p.Monitor = p.MonitorName = ""; p.Fix();
+                    p.Name = CleanName(p.Name);
+                    bool function = p.Key >= (int)Keys.F1 && p.Key <= (int)Keys.F24;
+                    if (p.Key < 8 || p.Key > 254 || (p.Mods & ~7) != 0 || ((p.Mods & 3) == 0 && !function)) p.Key = p.Mods = 0;   // sin Ctrl ni Alt bloquearia una tecla normal
+                    r.Add(p);
+                }
+            }
+            catch (Exception) { r.Clear(); }
+            if (r.Count == 0) throw new InvalidDataException(L.T("Ese archivo no contiene perfiles de NoBlackZone."));
+            return r;
+        }
+
+        static string CleanName(string n)
+        {
+            var b = new StringBuilder();
+            foreach (char ch in n ?? "") if (!char.IsControl(ch) && b.Length < MaxName) b.Append(ch);
+            n = b.ToString().Trim();
+            return n.Length > 0 ? n : L.T("Nuevo perfil");
         }
     }
 
@@ -999,8 +1121,24 @@ namespace NoBlackZone
             CleanUnused(); forceTicks = 2; PushAll(); Notify();
         }
 
+        bool bypass;
+        // Ensena la pantalla sin perfil mientras se mantiene pulsado un boton; lo activo no cambia
+        public void Compare(bool without)
+        {
+            if (bypass == without) return;
+            bypass = without;
+            if (!without) { forceTicks++; PushAll(); return; }
+            foreach (var m in Display.List())
+            {
+                if (!active.ContainsKey(m.Id)) continue;
+                Display.Set(m.Gdi, Display.Ramp(new Profile()));
+                int own; if (saved.TryGetValue(m.Id, out own) && own >= 0) Vibrance.Set(m.Gdi, own);
+            }
+        }
+
         void PushAll()
         {
+            if (bypass) return;
             bool force = forceTicks > 0, color = true; if (force) forceTicks--;
             if (active.Count == 0 || !(Cfg.KeepApplied || force)) return;
             foreach (var m in Display.List())
@@ -1053,6 +1191,7 @@ namespace NoBlackZone
 
         // Tras editar un juego que esta abierto, se vuelve a tratar como recien abierto
         public void Restart(Game g) { running.Remove(g); }
+        public bool Playing { get { return running.Count > 0; } }
 
         static HashSet<string> Processes()
         {
@@ -1131,6 +1270,188 @@ namespace NoBlackZone
         }
     }
 
+    // Imagenes de prueba. Para anadir una: el archivo en assets/escenas y una linea aqui. File = null es la dibujada.
+    public class SceneImage
+    {
+        public string File, Title;
+        public override string ToString() { return L.T(Title); }
+        public string Tip
+        {
+            get
+            {
+                return L.T(File == null
+                    ? "Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz."
+                    : "Ajusta hasta distinguir las paredes y el suelo, sin que los negros se vuelvan grises. Es una guía: cada mapa tiene su luz.");
+            }
+        }
+        public static readonly SceneImage[] All =
+        {
+            new SceneImage { File = "tarkov-tunel.png", Title = "Escape from Tarkov - Túnel" },
+            new SceneImage { Title = "Pasillo (dibujado)" },
+        };
+        public Bitmap Open()
+        {
+            if (File == null) return SceneView.Drawn();
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(File)) using (var b = new Bitmap(s)) return new Bitmap(b);
+        }
+    }
+
+    // Muestra la imagen elegida. Dibuja ademas una escena propia para ajustar un perfil fuera de la partida
+    public class SceneView : Control
+    {
+        const int W = 960, H = 540, StripY = 430;
+        Bitmap shown;
+        public SceneImage Source { set { if (shown != null) shown.Dispose(); shown = value.Open(); Invalidate(); } }
+        protected override void Dispose(bool d) { if (d && shown != null) shown.Dispose(); base.Dispose(d); }
+        public SceneView() { DoubleBuffered = true; ResizeRedraw = true; }
+
+        static void Quad(Graphics g, int level, params int[] xy)
+        {
+            var p = new Point[xy.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Point(xy[2 * i], xy[2 * i + 1]);
+            using (var b = new SolidBrush(Gray(level))) g.FillPolygon(b, p);
+        }
+        static Color Gray(int v) { return Color.FromArgb(v, v, v); }
+
+        // Persona de pie, con los pies en (x, y) y la altura h
+        static void Person(Graphics g, int x, int y, int h, int level)
+        {
+            using (var b = new SolidBrush(Gray(level)))
+            {
+                float u = h / 100f;
+                g.FillEllipse(b, x - 7 * u, y - 100 * u, 14 * u, 17 * u);                       // cabeza con casco
+                g.FillRectangle(b, x - 3 * u, y - 86 * u, 6 * u, 6 * u);
+                g.FillPolygon(b, new[] { new PointF(x - 15 * u, y - 80 * u), new PointF(x + 15 * u, y - 80 * u), new PointF(x + 11 * u, y - 44 * u), new PointF(x - 11 * u, y - 44 * u) });
+                g.FillPolygon(b, new[] { new PointF(x - 15 * u, y - 79 * u), new PointF(x - 20 * u, y - 52 * u), new PointF(x - 14 * u, y - 48 * u), new PointF(x - 8 * u, y - 70 * u) });
+                g.FillPolygon(b, new[] { new PointF(x + 15 * u, y - 79 * u), new PointF(x + 19 * u, y - 55 * u), new PointF(x + 12 * u, y - 50 * u), new PointF(x + 8 * u, y - 70 * u) });
+                g.FillPolygon(b, new[] { new PointF(x - 11 * u, y - 45 * u), new PointF(x - 1 * u, y - 45 * u), new PointF(x - 3 * u, y), new PointF(x - 12 * u, y) });
+                g.FillPolygon(b, new[] { new PointF(x + 1 * u, y - 45 * u), new PointF(x + 11 * u, y - 45 * u), new PointF(x + 12 * u, y), new PointF(x + 3 * u, y) });
+                g.FillPolygon(b, new[] { new PointF(x - 22 * u, y - 60 * u), new PointF(x + 26 * u, y - 68 * u), new PointF(x + 26 * u, y - 65 * u), new PointF(x - 20 * u, y - 55 * u) });   // arma
+            }
+        }
+
+        public static Bitmap Drawn()
+        {
+            var b = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+            using (var g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Black);
+                // pasillo en perspectiva hacia una sala algo mas clara
+                Quad(g, 9, 0, 0, W, 0, 590, 150, 370, 150); Quad(g, 20, 0, StripY, W, StripY, 590, 290, 370, 290);
+                Quad(g, 15, 0, 0, 370, 150, 370, 290, 0, StripY); Quad(g, 12, W, 0, 590, 150, 590, 290, W, StripY);
+                Quad(g, 34, 370, 150, 590, 150, 590, 290, 370, 290); Quad(g, 58, 440, 178, 520, 178, 520, 290, 440, 290);
+                using (var lamp = new LinearGradientBrush(new Rectangle(440, 289, 80, 142), Color.FromArgb(60, 190, 180, 150), Color.FromArgb(0, 190, 180, 150), 90f))
+                    g.FillPolygon(lamp, new[] { new Point(440, 290), new Point(520, 290), new Point(640, StripY), new Point(320, StripY) });
+                // puertas, tuberias y cajas
+                Quad(g, 6, 90, 75, 205, 115, 205, 352, 90, 396); Quad(g, 5, 720, 125, 840, 86, 840, 384, 720, 339);
+                Quad(g, 10, 280, 138, 325, 152, 325, 307, 280, 324);
+                for (int i = 0; i < 3; i++) using (var pen = new Pen(Gray(22 - i * 4), 5 - i)) g.DrawLine(pen, W, 22 + i * 16, 590, 158 + i * 6);
+                Quad(g, 25, 610, 320, 690, 320, 690, 385, 610, 385); Quad(g, 31, 610, 320, 632, 306, 706, 306, 690, 320); Quad(g, 17, 690, 320, 706, 306, 706, 368, 690, 385);
+                // tres siluetas: facil, dificil y muy dificil
+                Person(g, 478, 300, 108, 26); Person(g, 152, 372, 240, 11); Person(g, 782, 362, 226, 9);
+
+                // escala de negros y colores apagados
+                using (var f = new Font("Segoe UI", 13f, GraphicsUnit.Pixel))
+                using (var ink = new SolidBrush(Gray(120)))
+                {
+                    int[] steps = { 0, 4, 8, 12, 18, 26, 36, 50, 70, 100 };
+                    for (int i = 0; i < steps.Length; i++)
+                    {
+                        using (var s = new SolidBrush(Gray(steps[i]))) g.FillRectangle(s, i * 60, StripY + 10, 60, 72);
+                        g.DrawString(steps[i].ToString(), f, ink, i * 60 + 4, StripY + 88);
+                    }
+                    Color[] tones = { Color.FromArgb(190, 40, 35), Color.FromArgb(200, 120, 40), Color.FromArgb(70, 120, 50), Color.FromArgb(45, 85, 160), Color.FromArgb(185, 135, 105) };
+                    for (int i = 0; i < tones.Length; i++)
+                        for (int k = 0; k < 2; k++)
+                            using (var s = new SolidBrush(k == 0 ? tones[i] : Color.FromArgb(tones[i].R / 5, tones[i].G / 5, tones[i].B / 5)))
+                                g.FillRectangle(s, 620 + i * 68, StripY + 10 + k * 36, 68, 36);
+                }
+            }
+            Grain(b); return b;
+        }
+
+        // Grano leve en la escena, como en un juego, para que no se vean escalones entre grises
+        static void Grain(Bitmap b)
+        {
+            var d = b.LockBits(new Rectangle(0, 0, W, StripY), System.Drawing.Imaging.ImageLockMode.ReadWrite, b.PixelFormat);
+            var px = new byte[d.Stride * StripY]; Marshal.Copy(d.Scan0, px, 0, px.Length); var rnd = new Random(7);
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                int n = rnd.Next(-2, 3);
+                for (int k = 0; k < 3; k++) px[i + k] = (byte)Math.Max(0, Math.Min(255, px[i + k] + n));
+            }
+            Marshal.Copy(px, 0, d.Scan0, px.Length); b.UnlockBits(d);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Color.Black); if (shown == null) return;
+            float k = Math.Min(Width / (float)shown.Width, Height / (float)shown.Height), w = shown.Width * k, h = shown.Height * k;
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            e.Graphics.DrawImage(shown, (Width - w) / 2, (Height - h) / 2, w, h);
+        }
+    }
+
+    public class SceneForm : Form
+    {
+        readonly Action<bool> compare; readonly Button hold; bool holding;
+        public SceneForm(Config cfg, Action saved, Action<bool> compare)
+        {
+            this.compare = compare;
+            AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+            Text = "NoBlackZone - " + L.T("Imagen de prueba"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Back; ForeColor = Theme.Text;
+            ClientSize = new Size(800, 562); MinimumSize = new Size(680, 480); StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; MaximizeBox = true; MinimizeBox = false;
+            var view = MainForm.Add(this, new SceneView(), 0, 0, 800, 450); view.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var tip = MainForm.Lbl(this, "", 16, 510, 768, true);
+            tip.Height = 42; tip.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            var pick = MainForm.Add(this, new Combo(), 16, 466, 330, 28); pick.Anchor = AnchorStyles.Left | AnchorStyles.Bottom; pick.AccessibleName = L.T("Imagen");
+            foreach (var s in SceneImage.All) pick.Items.Add(s);
+            pick.SelectedIndexChanged += delegate
+            {
+                var s = (SceneImage)pick.SelectedItem; view.Source = s; tip.Text = s.Tip;
+                if (cfg.Scene != (s.File ?? "")) { cfg.Scene = s.File ?? ""; saved(); }
+            };
+            pick.SelectedIndex = Math.Max(0, Array.FindIndex(SceneImage.All, s => (s.File ?? "") == cfg.Scene));
+            hold = MainForm.Btn(this, L.T("Mantén pulsado para ver sin perfil"), 504, 464, 280, false); hold.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            hold.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Hold(true); }; hold.MouseUp += delegate { Hold(false); };
+            hold.MouseCaptureChanged += delegate { if (!hold.Capture) Hold(false); };
+            hold.KeyDown += (s, e) => { if (e.KeyCode == Keys.Space) Hold(true); }; hold.KeyUp += delegate { Hold(false); }; hold.LostFocus += delegate { Hold(false); };
+        }
+        public void Hold(bool on)
+        {
+            if (holding == on) return;
+            holding = on; hold.Text = L.T(on ? "Sin perfil" : "Mantén pulsado para ver sin perfil"); compare(on);
+        }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Hold(false); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { Hold(false); base.OnFormClosed(e); }
+        protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape) { Close(); return true; } return base.ProcessCmdKey(ref m, k); }
+    }
+
+    // Lista de perfiles de un archivo, para marcar cuales se anaden
+    public class ImportDialog : Form
+    {
+        readonly List<Profile> found; readonly List<Check> boxes = new List<Check>();
+        public ImportDialog(List<Profile> profiles)
+        {
+            found = profiles;
+            AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+            Text = L.T("Importar perfiles"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Panel; ForeColor = Theme.Text;
+            ClientSize = new Size(400, 340); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = ShowIcon = false; StartPosition = FormStartPosition.CenterParent;
+            MainForm.Lbl(this, L.T("Elige los que quieres añadir. Los tuyos no se modifican."), 16, 14, 372, true);
+            var box = MainForm.Add(this, new Panel(), 16, 42, 368, 236); box.BackColor = Theme.Field; box.AutoScroll = true;
+            box.HandleCreated += delegate { Theme.DarkScroll(box); };
+            foreach (var p in found)
+            {
+                var k = MainForm.Add(box, new Check(), 10, 8 + boxes.Count * 28, 330, 26); k.Checked = true; boxes.Add(k);
+                k.Text = p.Name + (p.Key == 0 ? "" : "   (" + HotkeyBox.Describe(p.Mods, p.Key) + ")"); k.UseMnemonic = false;
+            }
+            var ok = MainForm.Btn(this, L.T("Importar"), 144, 294, 116, true); ok.DialogResult = DialogResult.OK; AcceptButton = ok;
+            var no = MainForm.Btn(this, L.T("Cancelar"), 268, 294, 116, false); no.DialogResult = DialogResult.Cancel; CancelButton = no;
+        }
+        public List<Profile> Chosen() { var r = new List<Profile>(); for (int i = 0; i < boxes.Count; i++) if (boxes[i].Checked) r.Add(found[i]); return r; }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+    }
+
     public class MainForm : Form
     {
         // Opcion de una lista de monitores
@@ -1160,8 +1481,10 @@ namespace NoBlackZone
         ListBox list; TextBox name; HotkeyBox key; CurveView curve; Label hotWarn; Combo profileMonitor; CheckBox live;
         Slider[] bars; NumericUpDown[] nums; Button saveBtn, saveNewBtn, discardBtn;
         readonly Dictionary<Profile, Profile> drafts = new Dictionary<Profile, Profile>();   // perfil -> cambios sin guardar
+        SceneForm scene;
         ListBox games; Panel gameEdit; Label gameEmpty; TextBox gameName, gameProcess; Combo gameProfile; CheckBox gameHdr, gameHdrBack;
-        Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice; Label hdrText; Button hdrBtn;
+        Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice, updates; Label hdrText, updateText; Button hdrBtn, updateBtn, checkBtn;
+        DateTime nextCheck = DateTime.MinValue; bool checking;
 
         public MainForm(Config c, bool show)
         {
@@ -1186,7 +1509,41 @@ namespace NoBlackZone
             engine.Tick();
             if (keysPending && !key.Focused) RegisterKeys();
             if (Visible && page == 2) RefreshHdr();
+            string today = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (cfg.CheckUpdates && cfg.LastCheck != today && !engine.Playing && DateTime.Now >= nextCheck) CheckNow(false);
         }
+
+        // ---------- version nueva ----------
+        void CheckNow(bool asked)
+        {
+            if (checking) return;
+            checking = true; nextCheck = DateTime.Now.AddHours(1);   // si falla, no insiste hasta dentro de una hora
+            if (asked) updateText.Text = L.T("Buscando…");
+            Updates.Check(v => { try { BeginInvoke((Action)delegate { Checked(v, asked); }); } catch (InvalidOperationException) { } });
+        }
+
+        public void Checked(Version v, bool asked)
+        {
+            checking = false;
+            if (v != null)
+            {
+                cfg.LastCheck = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                cfg.NewVersion = v > Updates.Current ? v.ToString() : ""; SaveSoon();
+            }
+            ShowUpdate(); BuildTray();
+            if (asked && cfg.NewVersion == "") updateText.Text = v == null ? L.T("No se ha podido comprobar. Inténtalo más tarde.") : L.T("Tienes la última versión.");
+        }
+
+        bool HasUpdate { get { return Updates.IsNew(cfg.NewVersion); } }
+
+        void ShowUpdate()
+        {
+            updateBtn.Visible = HasUpdate; status.Width = updateBtn.Visible ? updateBtn.Left - status.Left - 10 : updateBtn.Right - status.Left;
+            updateBtn.Text = L.T("Descargar la {0}", cfg.NewVersion);
+            updateText.Text = HasUpdate ? L.T("Hay una versión nueva: {0}", cfg.NewVersion) : "";
+        }
+
+        static void OpenDownload() { try { Process.Start(Updates.Page); } catch (Exception) { } }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
 
@@ -1205,12 +1562,12 @@ namespace NoBlackZone
         }
 
         // ---------- construccion de la ventana ----------
-        static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
+        internal static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
         { c.SetBounds(x, y, w, h); parent.Controls.Add(c); return c; }
-        static Label Lbl(Control p, string t, int x, int y, int w, bool dim)
+        internal static Label Lbl(Control p, string t, int x, int y, int w, bool dim)
         { var l = Add(p, new Label(), x - 3, y, w, 20); l.Text = t; l.ForeColor = dim ? Theme.Dim : Theme.Text; l.UseMnemonic = false; return l; }
         static void Title(Control p, string t, int x, int y, int w) { Lbl(p, t, x, y, w, false).Font = Theme.Head; }
-        static Button Btn(Control p, string t, int x, int y, int w, bool main)
+        internal static Button Btn(Control p, string t, int x, int y, int w, bool main)
         {
             var b = Add(p, new Button(), x, y, w, 32); b.Text = t; b.Font = Theme.Head; b.FlatStyle = FlatStyle.Flat;
             b.BackColor = main ? Theme.Accent : Theme.Field; b.ForeColor = main ? Theme.Back : Theme.Text;
@@ -1253,6 +1610,7 @@ namespace NoBlackZone
                 pages[i] = Add(this, new Panel(), 16, 116, 728, 500); pages[i].BackColor = Theme.Panel;
             }
             status = Lbl(this, "", 18, 634, 724, false); status.AutoEllipsis = true;
+            updateBtn = Btn(this, "", 564, 628, 180, true); updateBtn.Visible = false; updateBtn.Click += delegate { OpenDownload(); };
             BuildProfiles(pages[0]); BuildGames(pages[1]); BuildSettings(pages[2]);
             ShowTab(page);
             ResumeLayout(false); PerformAutoScale();
@@ -1261,12 +1619,14 @@ namespace NoBlackZone
 
         void BuildProfiles(Control p)
         {
-            list = Lst(p, 384);
-            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); };
+            list = Lst(p, 344);
+            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); if (scene != null) ShowNow(); };
             list.DoubleClick += delegate { ShowNow(); };
-            Btn(p, L.T("Nuevo"), 16, 412, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
-            Btn(p, L.T("Duplicar"), 130, 412, 106, false).Click += delegate
+            Btn(p, L.T("Nuevo"), 16, 372, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
+            Btn(p, L.T("Duplicar"), 130, 372, 106, false).Click += delegate
             { if (Cur != null) { var c = Cur.Clone(); c.Key = c.Mods = 0; AddProfile(c); } };
+            Btn(p, L.T("Importar"), 16, 412, 106, false).Click += delegate { ImportProfiles(); };
+            var export = Btn(p, L.T("Exportar"), 130, 412, 106, false); export.Click += delegate { ExportMenu(export); };
             Btn(p, L.T("Eliminar"), 16, 452, 220, false).Click += delegate { DeleteProfile(); };
 
             Lbl(p, L.T("Nombre"), 260, 16, 200, true);
@@ -1300,7 +1660,8 @@ namespace NoBlackZone
             live.CheckedChanged += delegate { if (!loading) { cfg.LivePreview = live.Checked; SaveSoon(); } };
             saveBtn = Btn(p, L.T("Guardar cambios"), 422, 372, 128, true); saveBtn.Click += delegate { SaveDraft(); };
             saveNewBtn = Btn(p, L.T("Guardar como nuevo"), 556, 372, 156, false); saveNewBtn.Click += delegate { SaveDraftAsNew(); };
-            discardBtn = Btn(p, L.T("Descartar cambios"), 422, 412, 290, false); discardBtn.Click += delegate { DiscardDraft(); };
+            discardBtn = Btn(p, L.T("Descartar cambios"), 422, 412, 141, false); discardBtn.Click += delegate { DiscardDraft(); };
+            Btn(p, L.T("Imagen de prueba"), 571, 412, 141, false).Click += delegate { OpenScene(); };
             Btn(p, L.T("Poner en pantalla"), 422, 452, 141, false).Click += delegate { ShowNow(); };
             Btn(p, L.T("Quitar color"), 571, 452, 141, false).Click += delegate { engine.Reset(); };
         }
@@ -1355,13 +1716,19 @@ namespace NoBlackZone
             foreach (var s in Notice.Places) noticePlace.Items.Add(L.T(s));
             showNotice.CheckedChanged += delegate { noticePlace.Enabled = showNotice.Checked; if (!loading) { cfg.ShowNotice = showNotice.Checked; SaveSoon(); Sample(); } };
             noticePlace.SelectedIndexChanged += delegate { if (!loading) { cfg.NoticePlace = noticePlace.SelectedIndex; SaveSoon(); Sample(); } };
-            Lbl(p, L.T("Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir."), 20, 310, 690, true);
+            updates = Chk(p, L.T("Avisar cuando haya una versión nueva (lo mira en GitHub una vez al día)"), 20, 294, 690);
+            updates.CheckedChanged += delegate { if (!loading) { cfg.CheckUpdates = updates.Checked; SaveSoon(); } };
+            Lbl(p, L.T("Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir."), 20, 332, 690, true);
+            Title(p, L.T("Versión {0}", Updates.Current), 20, 378, 400);
+            checkBtn = Btn(p, L.T("Buscar versión nueva"), 20, 406, 200, false); checkBtn.Click += delegate { CheckNow(true); };
+            updateText = Lbl(p, "", 236, 413, 470, false);
         }
 
         // Cambio de idioma: se vuelve a construir la ventana; lo aplicado en pantalla no se toca
         void Rebuild()
         {
             L.Language = cfg.Language;
+            if (scene != null) scene.Close();
             int p = list.SelectedIndex, g = games.SelectedIndex;
             var old = new List<Control>(); foreach (Control c in Controls) old.Add(c);
             Build(); foreach (var c in old) c.Dispose();
@@ -1378,12 +1745,12 @@ namespace NoBlackZone
         {
             FillMonitors(); FillGameProfiles(); FillList(profile); FillGames(game);
             loading = true;
-            keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview; language.SelectedIndex = cfg.Language == "en" ? 1 : 0;
+            updates.Checked = cfg.CheckUpdates; keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview; language.SelectedIndex = cfg.Language == "en" ? 1 : 0;
             showNotice.Checked = noticePlace.Enabled = cfg.ShowNotice;
             noticePlace.SelectedIndex = Math.Max(0, Math.Min(Notice.Places.Length - 1, cfg.NoticePlace));
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) startup.Checked = k != null && k.GetValue("NoBlackZone") != null;
             loading = false;
-            BuildTray(); RefreshStatus();
+            BuildTray(); RefreshStatus(); ShowUpdate();
         }
 
         // ---------- perfiles ----------
@@ -1449,11 +1816,31 @@ namespace NoBlackZone
             d.Shadows = bars[0].Value; d.Brightness = bars[1].Value; d.Contrast = bars[2].Value; d.Gamma = bars[GammaRow].Value / 100.0; d.Vibrance = bars[VibranceRow].Value;
             if (d.SameColor(p)) drafts.Remove(p); else drafts[p] = d;
             ShowDraft();
-            if (cfg.LivePreview) ShowNow();
+            if (cfg.LivePreview || scene != null) ShowNow();   // con la imagen abierta se ajusta mirando
         }
 
         // Pone en pantalla lo que marcan las barras, este guardado o no
         void ShowNow() { if (Cur != null) engine.Apply(Draft(Cur)); }
+
+        // Al lado de esta ventana si cabe; si el perfil va a otro monitor, en ese
+        public void OpenScene()
+        {
+            if (Cur == null) return;
+            ShowNow();
+            if (scene != null) { scene.Activate(); return; }
+            scene = new SceneForm(cfg, SaveSoon, engine.Compare);
+            var mine = Screen.FromControl(this); var area = mine.WorkingArea; var target = NoticeArea(engine.Spec(Cur));
+            if (engine.Spec(Cur) != "*" && target != mine.Bounds) area = Screen.FromRectangle(target).WorkingArea;
+            int x = area.X + (area.Width - scene.Width) / 2, y = area.Y + (area.Height - scene.Height) / 2;
+            if (area == mine.WorkingArea)
+            {
+                if (Right + scene.Width <= area.Right) { x = Right; y = Math.Min(Top, area.Bottom - scene.Height); }
+                else if (Left - scene.Width >= area.Left) { x = Left - scene.Width; y = Math.Min(Top, area.Bottom - scene.Height); }
+            }
+            scene.Location = new Point(Math.Max(area.X, x), Math.Max(area.Y, y));
+            scene.FormClosed += delegate { scene = null; };
+            scene.Show(this);
+        }
 
         void SaveDraft()
         {
@@ -1506,6 +1893,62 @@ namespace NoBlackZone
         {
             p.Name = Unique(p.Name, p); cfg.Profiles.Add(p);
             FillList(cfg.Profiles.Count - 1); ProfilesChanged(); RegisterKeys(); name.Focus(); name.SelectAll();
+        }
+
+        // ---------- compartir perfiles ----------
+        static string Filter(string patterns) { return L.T("Perfiles de NoBlackZone") + "|" + patterns; }
+
+        void ExportMenu(Control under)
+        {
+            var p = Cur; if (p == null) return; var m = DarkMenu();
+            m.Items.Add(L.T("Solo {0}", p.Name).Replace("&", "&&"), null, delegate { Export(new[] { p }, p.Name); });
+            m.Items.Add(L.T("Todos los perfiles"), null, delegate { Export(cfg.Profiles.ToArray(), "NoBlackZone - " + L.T("perfiles")); });
+            m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
+            m.Show(under, new Point(0, under.Height));
+        }
+
+        void Export(Profile[] which, string fileName)
+        {
+            foreach (char ch in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(ch, '_');
+            using (var d = new SaveFileDialog { Filter = Filter("*" + Share.Extension), FileName = fileName + Share.Extension, AddExtension = true })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    Files.Write(d.FileName, Share.Text(which));
+                    status.Text = which.Length == 1 ? L.T("{0} exportado", which[0].Name) : L.T("{0} perfiles exportados", which.Length);
+                }
+                catch (Exception ex) { MessageBox.Show(this, L.T("No se ha podido exportar: {0}", ex.Message), Text); }
+            }
+        }
+
+        void ImportProfiles()
+        {
+            using (var d = new OpenFileDialog { Filter = Filter("*" + Share.Extension + ";*.json") })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    if (new FileInfo(d.FileName).Length > 1 << 20) throw new InvalidDataException(L.T("Ese archivo no contiene perfiles de NoBlackZone."));
+                    var found = Share.Read(File.ReadAllText(d.FileName, Encoding.UTF8));
+                    using (var pick = new ImportDialog(found)) if (pick.ShowDialog(this) == DialogResult.OK) AddImported(pick.Chosen());
+                }
+                catch (Exception ex) { MessageBox.Show(this, L.T("No se ha podido importar: {0}", ex.Message), Text); }
+            }
+        }
+
+        // Nunca sustituye: si el nombre existe se numera, y si la tecla esta usada entra sin tecla
+        public void AddImported(List<Profile> found)
+        {
+            if (found.Count == 0) return;
+            foreach (var p in found)
+            {
+                p.Name = Unique(p.Name, p);
+                if (cfg.Profiles.Exists(x => x.Key != 0 && x.Key == p.Key && x.Mods == p.Mods)) p.Key = p.Mods = 0;
+                cfg.Profiles.Add(p);
+            }
+            FillList(cfg.Profiles.Count - found.Count); ProfilesChanged(); RegisterKeys();
+            status.Text = L.T("Perfiles importados: {0}", found.Count);
         }
 
         void DeleteProfile()
@@ -1713,6 +2156,7 @@ namespace NoBlackZone
                 var h = engine.HdrState(); hd.Enabled = h != null;
                 hd.Text = h == null ? L.T("HDR no disponible") : h == true ? L.T("Desactivar HDR") : L.T("Activar HDR");
             };
+            if (HasUpdate) m.Items.Add(L.T("Descargar la {0}", cfg.NewVersion), null, delegate { OpenDownload(); });
             m.Items.Add(L.T("Abrir"), null, delegate { Open(); });
             m.Items.Add(L.T("Salir"), null, delegate { Quit(); });
             tray.ContextMenuStrip = m; if (old != null) old.Dispose();
@@ -1734,7 +2178,7 @@ namespace NoBlackZone
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (e.CloseReason == CloseReason.UserClosing && !reallyExit) { e.Cancel = true; Hide(); return; }
+            if (e.CloseReason == CloseReason.UserClosing && !reallyExit) { e.Cancel = true; if (scene != null) scene.Close(); Hide(); return; }
             base.OnFormClosing(e);
             saveTimer.Stop(); SaveNow(); timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplays;

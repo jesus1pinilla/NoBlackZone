@@ -122,6 +122,11 @@ namespace NoBlackZone
             Check(Updates.IsNew(next) && Updates.IsNew(big) && Updates.IsNew("v" + me) == (typeof(Updates).Assembly.GetName().Version.Revision > 0) && !Updates.IsNew("v1.0.10") && Updates.IsNew("v99") == false && !Updates.IsNew("") && !Updates.IsNew(null) && !Updates.IsNew("v9.x"),
                 "compara versiones y no avisa de iguales, antiguas o ilegibles");
 
+            bool added = Release.All("en")[0].Sections.Exists(s => s.Key == "Added"), words = true; foreach (var s in Tour.Steps) words &= L.En.ContainsKey(s.Title) && L.En.ContainsKey(s.Text);
+            Check(words, "el tutorial esta traducido");
+            Check(!added || Array.Exists(Tour.Steps, s => s.Since == Updates.Current), "una version con funciones nuevas tiene pasos en el tutorial");
+            Check(Tour.Pending("").Count == Tour.Steps.Length && Tour.Pending(me.ToString()).Count == 0 && Config.Defaults().SeenTour == "", "el tutorial sale entero la primera vez y no se repite");
+
             string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
             bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");
             Check(loose && Config.FolderFor(home).EndsWith("\\NoBlackZone") && !Config.FolderFor(home).StartsWith(home), "suelta guarda junto al exe; instalada, en la carpeta del usuario");

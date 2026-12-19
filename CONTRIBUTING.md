@@ -6,7 +6,8 @@ Los errores y las propuestas se gestionan en **Issues**. Para cambios de gran al
 2. Incluya un único cambio por pull request.
 3. Compruebe que `.\build.ps1 -Test` finaliza sin errores.
 4. Si el cambio es visible para el usuario, regístrelo en `CHANGELOG.md` y en `CHANGELOG.en.md`: la aplicación muestra ambos.
-5. Describa en el pull request el cambio y el equipo de prueba (gráfica, versión de Windows y uso de HDR).
+5. Si añade o modifica una función, actualice el tutorial (`Tour.Steps`): los pasos nuevos llevan el número de la versión que los incorpora.
+6. Describa en el pull request el cambio y el equipo de prueba (gráfica, versión de Windows y uso de HDR).
 
 ## Normas del código
 

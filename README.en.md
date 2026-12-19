@@ -18,7 +18,7 @@ Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monit
 - Shows an on-screen notification when the profile or HDR changes.
 - Reapplies the profile if the game or Windows removes it, and the original color after an unexpected shutdown.
 - Real-time adjustment with sliders or by dragging the color curve.
-- Automatic updates and built-in version history.
+- Guided tutorial, automatic updates and built-in version history.
 - Available in English and Spanish.
 
 Available with an installer or as a single portable `.exe` file. Administrator rights are not required.
@@ -39,7 +39,7 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
 
 Settings are stored in `NoBlackZone.json`: in `%LOCALAPPDATA%\NoBlackZone` when installed, or next to the `.exe` when portable. The installer copies them from a portable version if it is running. The files are not signed, so Windows SmartScreen may show a warning.
 
-**Internet access:** the application only checks GitHub, at most once a day, for a new version. The update is only downloaded and installed when **Update** is selected, and its SHA-256 hash is verified. Profiles and settings are not sent. The check can be turned off in **Settings**.
+**Internet connection:** the application checks GitHub for a new version when it starts and once a day while it stays open. If there is a new version at startup, it must be installed to continue; if the update fails or there is no connection, the application can still be used. The download is verified with its SHA-256 hash. Profiles and settings are not sent.
 
 ## Games and anti-cheat
 

@@ -5,7 +5,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El
 ## [1.5]
 
 ### Añadido
-- Actualización automática: la aplicación descarga la nueva versión, la verifica, la instala y se reinicia al seleccionar el botón Actualizar. Disponible en la versión instalada y en la portable.
+- Actualización automática: la aplicación busca una nueva versión al iniciarse y, si existe, es necesario instalarla para continuar. La descarga, la verificación, la instalación y el reinicio son automáticos, tanto en la versión instalada como en la portable.
+- Tutorial guiado de las funciones principales en el primer inicio, que se puede repetir desde Configuración.
 - Curva de color interactiva: cada punto controla un ajuste (sombras, gamma, brillo o contraste) y se sincroniza con su control deslizante. Un doble clic restablece el valor neutro.
 - Resumen de novedades al iniciar la aplicación por primera vez después de una actualización.
 - Pestaña Versiones, con el historial de cambios.

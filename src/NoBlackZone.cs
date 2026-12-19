@@ -43,6 +43,8 @@ namespace NoBlackZone
         public string AutoProfile { get; set; }
         public bool KeepApplied { get; set; }
         public bool LivePreview { get; set; }
+        public bool ShowNotice { get; set; }
+        public int NoticePlace { get; set; }           // indice de Notice.Places
         public bool HdrOffInGame { get; set; }
         public bool HdrRestoreAfter { get; set; }
         public List<string> HdrPending { get; set; }   // monitores cuyo HDR apago la app y hay que devolver
@@ -52,7 +54,7 @@ namespace NoBlackZone
             Profiles = new List<Profile>();
             Monitor = ""; MonitorName = "";
             AutoProcess = "EscapeFromTarkov"; AutoProfile = "";
-            KeepApplied = true; LivePreview = true; HdrOffInGame = true; HdrRestoreAfter = true; HdrPending = new List<string>();
+            KeepApplied = true; LivePreview = true; HdrOffInGame = true; HdrRestoreAfter = true; ShowNotice = true; HdrPending = new List<string>();
         }
 
         public static string FilePath
@@ -610,6 +612,67 @@ namespace NoBlackZone
         }
     }
 
+    // Aviso breve. A proposito es pequeno, opaco y sin transparencias: no cubre el juego ni le quita el foco.
+    public class Notice : Form
+    {
+        public static readonly string[] Places = { "Arriba, centro", "Arriba, izquierda", "Arriba, derecha", "Abajo, centro" };
+        const int ShowMs = 1600, HdrWaitMs = 2500;   // al cambiar el HDR la pantalla se queda negra un momento
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        readonly Font big = new Font("Bahnschrift", 15f), small = new Font("Segoe UI", 9f);
+        readonly Bitmap logo; readonly float k;
+        string title = "", sub = ""; bool waiting; Func<Rectangle> area; int place;
+
+        public Notice()
+        {
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None; BackColor = Theme.Back; DoubleBuffered = true; Text = "NoBlackZone";
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
+            logo = Logo.Render((int)(44 * k));
+            timer.Tick += delegate { timer.Stop(); if (waiting) Reveal(); else Hide(); };
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        { get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x80 | 0x8; return c; } }   // NOACTIVATE, TOOLWINDOW, TOPMOST
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }   // un clic encima no activa la ventana
+            base.WndProc(ref m);
+        }
+
+        public void Say(string newTitle, string newSub, Func<Rectangle> screen, int where, bool afterHdr)
+        {
+            title = newTitle; sub = newSub; area = screen; place = where; timer.Stop();
+            if (afterHdr) { Hide(); waiting = true; timer.Interval = HdrWaitMs; timer.Start(); } else Reveal();
+        }
+
+        void Reveal()
+        {
+            waiting = false;
+            var r = area(); int gap = (int)(28 * k), h = (int)(64 * k);
+            int text = Math.Max(TextRenderer.MeasureText(title, big).Width, TextRenderer.MeasureText(sub, small).Width);
+            int w = Math.Min((int)(80 * k) + text, r.Width - 2 * gap);
+            int x = place == 1 ? r.Left + gap : place == 2 ? r.Right - w - gap : r.Left + (r.Width - w) / 2;
+            int y = place == 3 ? r.Bottom - h - 3 * gap : r.Top + gap;
+            Bounds = new Rectangle(x, y, w, h);
+            if (!Visible) Show();
+            SetWindowPos(Handle, (IntPtr)(-1), x, y, w, h, 0x10 | 0x40);   // encima, sin activar
+            Invalidate(); timer.Interval = ShowMs; timer.Start();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; int x = (int)(64 * k);
+            using (var p = new Pen(Theme.Line)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            using (var b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(4 * k), Height);
+            g.DrawImageUnscaled(logo, (int)(13 * k), (Height - logo.Height) / 2);
+            var f = TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+            TextRenderer.DrawText(g, title, big, new Rectangle(x, (int)(9 * k), Width - x - (int)(8 * k), (int)(28 * k)), Theme.Accent, f);
+            TextRenderer.DrawText(g, sub, small, new Rectangle(x, (int)(36 * k), Width - x - (int)(8 * k), (int)(20 * k)), Theme.Dim, f);
+        }
+        protected override void Dispose(bool d) { if (d) { timer.Dispose(); big.Dispose(); small.Dispose(); logo.Dispose(); } base.Dispose(d); }
+    }
+
     class MenuColors : ProfessionalColorTable
     {
         public override Color ToolStripDropDownBackground { get { return Theme.Panel; } }
@@ -636,6 +699,8 @@ namespace NoBlackZone
         bool gameRunning, hdrGameRunning;
         int forceTicks;   // al cambiar el HDR Windows borra la curva: se vuelve a poner
         public Action SaveNeeded;
+        public Action<string, string, bool> Announce;   // titulo, detalle, hay cambio de HDR
+        string hdrMessage;
 
         // Estado conjunto de los monitores elegidos: null = ninguno es compatible
         public bool? HdrState()
@@ -666,6 +731,7 @@ namespace NoBlackZone
         {
             bool ok = Hdr.Set(m.Id, on);
             Status = ok ? "HDR " + (on ? "activado" : "desactivado") + " en " + m.Name : "Windows no ha dejado cambiar el HDR de " + m.Name;
+            hdrMessage = ok ? "HDR " + (on ? "activado" : "desactivado") : "No se ha podido cambiar el HDR";
             return ok;
         }
 
@@ -742,6 +808,7 @@ namespace NoBlackZone
         public void Tick()
         {
             bool run = (Cfg.Auto || Cfg.HdrOffInGame || Cfg.HdrPending.Count > 0) && IsRunning(Cfg.AutoProcess);
+            hdrMessage = null; string color = null;
             HdrTick(run);   // antes que el color, porque cambiar el HDR borra la curva
             if (Cfg.Auto)
             {
@@ -749,10 +816,13 @@ namespace NoBlackZone
                 {
                     gameRunning = run;
                     var p = Cfg.Profiles.Find(x => x.Name == Cfg.AutoProfile);
-                    if (run && p != null) Apply(p); else if (!run) Reset();
+                    if (run && p != null) color = Apply(p) ? p.Name : "No se ha podido aplicar " + p.Name;
+                    else if (!run && Active != null) { Reset(); color = "Color quitado"; }
                 }
             }
             else gameRunning = false;
+            if (Announce != null && (color != null || hdrMessage != null))
+                Announce(color ?? hdrMessage, color != null && hdrMessage != null ? hdrMessage : "NoBlackZone", hdrMessage != null);
             bool force = forceTicks > 0; if (force) forceTicks--;
             if ((Cfg.KeepApplied || force) && Active != null)
             {
@@ -776,7 +846,7 @@ namespace NoBlackZone
     public class MainForm : Form
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        readonly Config cfg; readonly Engine engine; readonly HotkeyWindow hot = new HotkeyWindow();
+        readonly Config cfg; readonly Engine engine; readonly HotkeyWindow hot = new HotkeyWindow(); readonly Notice notice = new Notice();
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer saveTimer = new System.Windows.Forms.Timer();
@@ -785,7 +855,7 @@ namespace NoBlackZone
         Panel pgProfiles, pgConfig; TabButton tabProfiles, tabConfig;
         ListBox list; TextBox name; HotkeyBox key; CurveView curve; Label status, hotWarn;
         Slider[] bars = new Slider[3]; NumericUpDown[] nums = new NumericUpDown[3];
-        CheckBox live, keep, startup, hdrGame, hdrBack; Label hdrText; Button hdrBtn; ComboBox monitor, autoProfile; RadioButton manual, auto; TextBox process;
+        CheckBox live, keep, startup, hdrGame, hdrBack, showNotice; ComboBox noticePlace; Label hdrText; Button hdrBtn; ComboBox monitor, autoProfile; RadioButton manual, auto; TextBox process;
 
         public MainForm(Config c, bool show)
         {
@@ -797,7 +867,8 @@ namespace NoBlackZone
             }
             Build();
             engine.Changed = RefreshStatus; engine.SaveNeeded = SaveSoon;
-            hot.Pressed = i => { if (i >= 0 && i < cfg.Profiles.Count) engine.Apply(cfg.Profiles[i]); };
+            hot.Pressed = i => { if (i >= 0 && i < cfg.Profiles.Count) ApplyAndSay(cfg.Profiles[i]); };
+            engine.Announce = Say;
             RegisterKeys();
             FillList(0); FillConfig(); BuildTray(); RefreshStatus();
             timer.Interval = 2000; timer.Tick += delegate { engine.Tick(); if (keysPending && !key.Focused) RegisterKeys(); if (Visible && pgConfig.Visible) RefreshHdr(); }; timer.Start();
@@ -919,8 +990,11 @@ namespace NoBlackZone
             keep.CheckedChanged += delegate { if (!loading) { cfg.KeepApplied = keep.Checked; SaveSoon(); } };
             startup = Add(pgConfig, new Check(), 20, 350, 690, 26); startup.Text = "Iniciar con Windows (minimizado junto al reloj)";
             startup.CheckedChanged += delegate { if (!loading) SetStartup(startup.Checked); };
-            var info = Lbl(pgConfig, "Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir.", 20, 388, 690, true);
-            info.Height = 44;
+            showNotice = Add(pgConfig, new Check(), 20, 378, 470, 26); showNotice.Text = "Mostrar un aviso en pantalla al cambiar de perfil o de HDR";
+            noticePlace = Cmb(pgConfig, 500, 378, 200); noticePlace.AccessibleName = "Posición del aviso"; noticePlace.Items.AddRange(Notice.Places);
+            showNotice.CheckedChanged += delegate { noticePlace.Enabled = showNotice.Checked; if (!loading) { cfg.ShowNotice = showNotice.Checked; SaveSoon(); Sample(); } };
+            noticePlace.SelectedIndexChanged += delegate { if (!loading) { cfg.NoticePlace = noticePlace.SelectedIndex; SaveSoon(); Sample(); } };
+            var info = Lbl(pgConfig, "Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir.", 20, 412, 690, true);
             ShowTab(true);
             ResumeLayout(false); PerformAutoScale();
             list.ItemHeight = list.Font.Height * 2 + 10;
@@ -1039,6 +1113,8 @@ namespace NoBlackZone
             loading = true;
             manual.Checked = !cfg.Auto; auto.Checked = cfg.Auto; process.Text = cfg.AutoProcess;
             autoProfile.Enabled = cfg.Auto; hdrGame.Checked = cfg.HdrOffInGame; hdrBack.Checked = cfg.HdrRestoreAfter; hdrBack.Enabled = cfg.HdrOffInGame;
+            showNotice.Checked = noticePlace.Enabled = cfg.ShowNotice;
+            noticePlace.SelectedIndex = Math.Max(0, Math.Min(Notice.Places.Length - 1, cfg.NoticePlace));
             keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview;
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) startup.Checked = k != null && k.GetValue("NoBlackZone") != null;
             loading = false;
@@ -1101,6 +1177,29 @@ namespace NoBlackZone
             catch (Exception ex) { MessageBox.Show(this, "No se ha podido cambiar el inicio con Windows: " + ex.Message, Text); }
         }
 
+        // ---------- aviso en pantalla ----------
+        void ApplyAndSay(Profile p)
+        {
+            bool ok = engine.Apply(p);
+            Say(ok ? p.Name : "No se ha podido aplicar " + p.Name, ok ? "Perfil aplicado" : "Abre la app para ver el motivo", false);
+        }
+
+        void Say(string title, string sub, bool afterHdr)
+        {
+            if (cfg.ShowNotice) notice.Say(title, sub, NoticeArea, cfg.NoticePlace, afterHdr);
+        }
+
+        void Sample() { Say("Aviso de ejemplo", "Así se verá en el juego", false); }
+
+        // El monitor al que se aplica el color; si son todos, el principal
+        Rectangle NoticeArea()
+        {
+            var ms = Display.Resolve(cfg.Monitor, Display.List());
+            var m = ms.Find(x => x.Primary) ?? (ms.Count > 0 ? ms[0] : null);
+            if (m != null) foreach (var s in Screen.AllScreens) if (s.DeviceName == m.Gdi) return s.Bounds;
+            return Screen.PrimaryScreen.Bounds;
+        }
+
         // ---------- bandeja, estado, guardado ----------
         void BuildTray()
         {
@@ -1110,11 +1209,11 @@ namespace NoBlackZone
             {
                 var q = p; var it = new ToolStripMenuItem(p.Name.Replace("&", "&&")); it.Checked = p == engine.Active;
                 it.ShortcutKeyDisplayString = p.Key == 0 ? "" : HotkeyBox.Describe(p.Mods, p.Key);
-                it.Click += delegate { engine.Apply(q); }; m.Items.Add(it);
+                it.Click += delegate { ApplyAndSay(q); }; m.Items.Add(it);
             }
             m.Opening += delegate { for (int i = 0; i < cfg.Profiles.Count; i++) ((ToolStripMenuItem)m.Items[i]).Checked = cfg.Profiles[i] == engine.Active; };
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Quitar color", null, delegate { engine.Reset(); });
+            m.Items.Add("Quitar color", null, delegate { engine.Reset(); Say("Color quitado", "NoBlackZone", false); });
             var hd = m.Items.Add("HDR", null, delegate { engine.ToggleHdr(); });
             m.Opening += delegate { var h = engine.HdrState(); hd.Enabled = h != null; hd.Text = h == null ? "HDR no disponible" : h == true ? "Desactivar HDR" : "Activar HDR"; };
             m.Items.Add("Abrir", null, delegate { Open(); });
@@ -1142,7 +1241,7 @@ namespace NoBlackZone
             base.OnFormClosing(e);
             saveTimer.Stop(); SaveNow(); timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplays;
-            engine.Reset(); hot.Dispose(); tray.Visible = false; tray.Dispose();
+            engine.Reset(); hot.Dispose(); notice.Dispose(); tray.Visible = false; tray.Dispose();
         }
         protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); Application.ExitThread(); }
         public void Quit() { reallyExit = true; Close(); }

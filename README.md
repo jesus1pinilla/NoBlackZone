@@ -14,6 +14,7 @@ Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rá
 - Se aplica solo al monitor que elijas, o a todos. Reconoce el monitor por su modelo, así que no se confunde si un driver cambia la numeración.
 - Puede aplicar un perfil al abrir el juego y quitarlo al cerrarlo.
 - Activa y desactiva el HDR, a mano o automáticamente al entrar en el juego.
+- Muestra un aviso breve en pantalla al cambiar de perfil o de HDR.
 - Vuelve a poner el perfil si el juego o Windows lo quitan.
 
 Es un único `.exe`, sin instalación ni permisos de administrador.
@@ -40,7 +41,7 @@ El `.exe` no está firmado, así que Windows SmartScreen puede mostrar un aviso.
 
 ## Juegos y anticheat
 
-La app usa las funciones de color y HDR de Windows. No lee ni modifica el juego: en modo automático solo comprueba si su proceso está abierto. Aun así, **no hay garantía** sobre cómo lo tratará cada anticheat. Úsala bajo tu responsabilidad.
+La app usa las funciones de color y HDR de Windows. No lee ni modifica el juego: en modo automático solo comprueba si su proceso está abierto. El aviso en pantalla es una ventana normal de Windows, pequeña y opaca, que puedes desactivar en Configuración; no se ve en pantalla completa exclusiva. Aun así, **no hay garantía** sobre cómo lo tratará cada anticheat. Úsala bajo tu responsabilidad.
 
 ## Compilar
 

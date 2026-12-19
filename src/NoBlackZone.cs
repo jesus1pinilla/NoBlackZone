@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Management;
+using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -74,6 +75,14 @@ namespace NoBlackZone
             { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
             { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Avisar cuando haya una versión nueva (lo mira en GitHub una vez al día)", "Tell me when there is a new version (checks GitHub once a day)" },
+            { "Versión {0}", "Version {0}" },
+            { "Buscar versión nueva", "Check for updates" },
+            { "Buscando…", "Checking…" },
+            { "Tienes la última versión.", "You have the latest version." },
+            { "No se ha podido comprobar. Inténtalo más tarde.", "Could not check. Try again later." },
+            { "Descargar la {0}", "Download {0}" },
+            { "Hay una versión nueva: {0}", "New version available: {0}" },
             { "Imagen de prueba", "Test image" },
             { "Mantén pulsado para ver sin perfil", "Hold to see without the profile" },
             { "Sin perfil", "No profile" },
@@ -160,6 +169,9 @@ namespace NoBlackZone
         public bool LivePreview { get; set; }
         public bool ShowNotice { get; set; }
         public int NoticePlace { get; set; }           // indice de Notice.Places
+        public bool CheckUpdates { get; set; }
+        public string LastCheck { get; set; }          // dia de la ultima consulta, aaaa-mm-dd
+        public string NewVersion { get; set; }         // version mas nueva que se ha visto
         public List<string> HdrPending { get; set; }   // monitores cuyo HDR apago la app y hay que devolver
 
         public Config()
@@ -167,7 +179,7 @@ namespace NoBlackZone
             Profiles = new List<Profile>(); Games = new List<Game>();
             Monitor = ""; MonitorName = "";
             Language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en";
-            KeepApplied = true; LivePreview = true; ShowNotice = true; HdrPending = new List<string>();
+            KeepApplied = true; LivePreview = true; ShowNotice = true; CheckUpdates = true; LastCheck = NewVersion = ""; HdrPending = new List<string>();
         }
 
         // Instalada: en la carpeta de datos del usuario. Suelta: junto al .exe.
@@ -249,6 +261,46 @@ namespace NoBlackZone
                     if (i == 5 || !(ex is IOException || ex is UnauthorizedAccessException)) throw;
                     System.Threading.Thread.Sleep(40);
                 }
+        }
+    }
+
+    // Mira en GitHub si hay una version mas nueva. No envia datos del usuario y no descarga ni instala nada.
+    public static class Updates
+    {
+        public const string Page = "https://github.com/jesus1pinilla/NoBlackZone/releases/latest";
+        const string Api = "https://api.github.com/repos/jesus1pinilla/NoBlackZone/releases/latest";
+
+        public static Version Current { get { var v = Assembly.GetExecutingAssembly().GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
+
+        // "v2.3.0" -> 2.3.0; null si no se entiende
+        public static Version Parse(string tag)
+        {
+            Version v; tag = (tag ?? "").Trim().TrimStart('v', 'V');
+            if (!Version.TryParse(tag, out v)) return null;
+            return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        }
+        public static bool IsNew(string tag) { var v = Parse(tag); return v != null && v > Current; }
+
+        // Llama a done con la version publicada, o con null si no se ha podido saber
+        public static void Check(Action<Version> done)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Version v = null;
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+                    var q = (HttpWebRequest)WebRequest.Create(Api);
+                    q.UserAgent = "NoBlackZone"; q.Accept = "application/vnd.github+json"; q.Timeout = q.ReadWriteTimeout = 10000;
+                    using (var a = q.GetResponse()) using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8))
+                    {
+                        var o = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(s.ReadToEnd());
+                        v = Parse(o["tag_name"] as string);
+                    }
+                }
+                catch (Exception) { }   // sin conexion o respuesta rara: se vuelve a mirar mas tarde
+                done(v);
+            });
         }
     }
 
@@ -1134,6 +1186,7 @@ namespace NoBlackZone
 
         // Tras editar un juego que esta abierto, se vuelve a tratar como recien abierto
         public void Restart(Game g) { running.Remove(g); }
+        public bool Playing { get { return running.Count > 0; } }
 
         static HashSet<string> Processes()
         {
@@ -1386,7 +1439,8 @@ namespace NoBlackZone
         readonly Dictionary<Profile, Profile> drafts = new Dictionary<Profile, Profile>();   // perfil -> cambios sin guardar
         SceneForm scene;
         ListBox games; Panel gameEdit; Label gameEmpty; TextBox gameName, gameProcess; Combo gameProfile; CheckBox gameHdr, gameHdrBack;
-        Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice; Label hdrText; Button hdrBtn;
+        Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice, updates; Label hdrText, updateText; Button hdrBtn, updateBtn, checkBtn;
+        DateTime nextCheck = DateTime.MinValue; bool checking;
 
         public MainForm(Config c, bool show)
         {
@@ -1411,7 +1465,41 @@ namespace NoBlackZone
             engine.Tick();
             if (keysPending && !key.Focused) RegisterKeys();
             if (Visible && page == 2) RefreshHdr();
+            string today = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (cfg.CheckUpdates && cfg.LastCheck != today && !engine.Playing && DateTime.Now >= nextCheck) CheckNow(false);
         }
+
+        // ---------- version nueva ----------
+        void CheckNow(bool asked)
+        {
+            if (checking) return;
+            checking = true; nextCheck = DateTime.Now.AddHours(1);   // si falla, no insiste hasta dentro de una hora
+            if (asked) updateText.Text = L.T("Buscando…");
+            Updates.Check(v => { try { BeginInvoke((Action)delegate { Checked(v, asked); }); } catch (InvalidOperationException) { } });
+        }
+
+        public void Checked(Version v, bool asked)
+        {
+            checking = false;
+            if (v != null)
+            {
+                cfg.LastCheck = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                cfg.NewVersion = v > Updates.Current ? v.ToString() : ""; SaveSoon();
+            }
+            ShowUpdate(); BuildTray();
+            if (asked && cfg.NewVersion == "") updateText.Text = v == null ? L.T("No se ha podido comprobar. Inténtalo más tarde.") : L.T("Tienes la última versión.");
+        }
+
+        bool HasUpdate { get { return Updates.IsNew(cfg.NewVersion); } }
+
+        void ShowUpdate()
+        {
+            updateBtn.Visible = HasUpdate; status.Width = updateBtn.Visible ? updateBtn.Left - status.Left - 10 : updateBtn.Right - status.Left;
+            updateBtn.Text = L.T("Descargar la {0}", cfg.NewVersion);
+            updateText.Text = HasUpdate ? L.T("Hay una versión nueva: {0}", cfg.NewVersion) : "";
+        }
+
+        static void OpenDownload() { try { Process.Start(Updates.Page); } catch (Exception) { } }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
 
@@ -1478,6 +1566,7 @@ namespace NoBlackZone
                 pages[i] = Add(this, new Panel(), 16, 116, 728, 500); pages[i].BackColor = Theme.Panel;
             }
             status = Lbl(this, "", 18, 634, 724, false); status.AutoEllipsis = true;
+            updateBtn = Btn(this, "", 564, 628, 180, true); updateBtn.Visible = false; updateBtn.Click += delegate { OpenDownload(); };
             BuildProfiles(pages[0]); BuildGames(pages[1]); BuildSettings(pages[2]);
             ShowTab(page);
             ResumeLayout(false); PerformAutoScale();
@@ -1583,7 +1672,12 @@ namespace NoBlackZone
             foreach (var s in Notice.Places) noticePlace.Items.Add(L.T(s));
             showNotice.CheckedChanged += delegate { noticePlace.Enabled = showNotice.Checked; if (!loading) { cfg.ShowNotice = showNotice.Checked; SaveSoon(); Sample(); } };
             noticePlace.SelectedIndexChanged += delegate { if (!loading) { cfg.NoticePlace = noticePlace.SelectedIndex; SaveSoon(); Sample(); } };
-            Lbl(p, L.T("Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir."), 20, 310, 690, true);
+            updates = Chk(p, L.T("Avisar cuando haya una versión nueva (lo mira en GitHub una vez al día)"), 20, 294, 690);
+            updates.CheckedChanged += delegate { if (!loading) { cfg.CheckUpdates = updates.Checked; SaveSoon(); } };
+            Lbl(p, L.T("Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir."), 20, 332, 690, true);
+            Title(p, L.T("Versión {0}", Updates.Current), 20, 378, 400);
+            checkBtn = Btn(p, L.T("Buscar versión nueva"), 20, 406, 200, false); checkBtn.Click += delegate { CheckNow(true); };
+            updateText = Lbl(p, "", 236, 413, 470, false);
         }
 
         // Cambio de idioma: se vuelve a construir la ventana; lo aplicado en pantalla no se toca
@@ -1607,12 +1701,12 @@ namespace NoBlackZone
         {
             FillMonitors(); FillGameProfiles(); FillList(profile); FillGames(game);
             loading = true;
-            keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview; language.SelectedIndex = cfg.Language == "en" ? 1 : 0;
+            updates.Checked = cfg.CheckUpdates; keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview; language.SelectedIndex = cfg.Language == "en" ? 1 : 0;
             showNotice.Checked = noticePlace.Enabled = cfg.ShowNotice;
             noticePlace.SelectedIndex = Math.Max(0, Math.Min(Notice.Places.Length - 1, cfg.NoticePlace));
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) startup.Checked = k != null && k.GetValue("NoBlackZone") != null;
             loading = false;
-            BuildTray(); RefreshStatus();
+            BuildTray(); RefreshStatus(); ShowUpdate();
         }
 
         // ---------- perfiles ----------
@@ -2018,6 +2112,7 @@ namespace NoBlackZone
                 var h = engine.HdrState(); hd.Enabled = h != null;
                 hd.Text = h == null ? L.T("HDR no disponible") : h == true ? L.T("Desactivar HDR") : L.T("Activar HDR");
             };
+            if (HasUpdate) m.Items.Add(L.T("Descargar la {0}", cfg.NewVersion), null, delegate { OpenDownload(); });
             m.Items.Add(L.T("Abrir"), null, delegate { Open(); });
             m.Items.Add(L.T("Salir"), null, delegate { Quit(); });
             tray.ContextMenuStrip = m; if (old != null) old.Dispose();

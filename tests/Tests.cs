@@ -92,6 +92,10 @@ namespace NoBlackZone
                 try { Share.Read(junk); rejects = false; } catch (InvalidDataException) { }
             Check(rejects, "rechaza archivos que no son de perfiles");
 
+            var me = Updates.Current; string next = "v" + me.Major + "." + (me.Minor + 1), big = me.Major + "." + me.Minor + "." + (me.Build + 10);
+            Check(Updates.IsNew(next) && Updates.IsNew(big) && !Updates.IsNew("v" + me) && !Updates.IsNew("v1.10.0") && !Updates.IsNew("v2") && !Updates.IsNew("") && !Updates.IsNew(null) && !Updates.IsNew("v9.x"),
+                "compara versiones y no avisa de iguales, antiguas o ilegibles");
+
             string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
             bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");
             Check(loose && Config.FolderFor(home).EndsWith("\\NoBlackZone") && !Config.FolderFor(home).StartsWith(home), "suelta guarda junto al exe; instalada, en la carpeta del usuario");

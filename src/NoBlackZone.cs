@@ -16,51 +16,134 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace NoBlackZone
 {
+    // Textos. El espanol es el original y hace de clave; si falta una traduccion se ve en espanol.
+    public static class L
+    {
+        public static string Language = "es";
+        public static string T(string es)
+        {
+            string en;
+            return Language == "en" && En.TryGetValue(es, out en) ? en : es;
+        }
+        public static string T(string es, params object[] args) { return string.Format(T(es), args); }
+
+        public static readonly Dictionary<string, string> En = new Dictionary<string, string>
+        {
+            { "Perfiles", "Profiles" }, { "Juegos", "Games" }, { "Configuración", "Settings" },
+            { "Nuevo", "New" }, { "Duplicar", "Duplicate" }, { "Eliminar", "Delete" }, { "Nuevo perfil", "New profile" },
+            { "Nombre", "Name" }, { "Tecla (haz clic y púlsala)", "Hotkey (click and press it)" }, { "Monitor", "Monitor" },
+            { "Sombras", "Shadows" }, { "Brillo", "Brightness" }, { "Contraste", "Contrast" }, { "Gamma", "Gamma" }, { "Saturación", "Vibrance" },
+            { "Ver los cambios en pantalla mientras ajusto", "Show changes on screen while I adjust" },
+            { "Guardar cambios", "Save changes" }, { "Guardar como nuevo", "Save as new" }, { "Descartar cambios", "Discard changes" }, { "Sin guardar", "Unsaved" },
+            { "Hay cambios sin guardar en los perfiles. ¿Salir y perderlos?", "Some profiles have unsaved changes. Exit and lose them?" },
+            { "Poner en pantalla", "Show on screen" }, { "Quitar color", "Remove color" }, { "Color quitado", "Color removed" }, { "Activo", "Active" },
+            { "Sin tecla", "No hotkey" }, { "Pulsa la combinación…", "Press the keys…" }, { "Añade Ctrl o Alt", "Add Ctrl or Alt" }, { "Mayús", "Shift" },
+            { "Predeterminado", "Default" }, { "Todos los monitores", "All monitors" }, { "principal", "main" }, { "no conectado", "not connected" },
+            { "Añadir juego", "Add game" }, { "Elegir .exe…", "Choose .exe…" }, { "Programas", "Programs" }, { "Nombre del proceso", "Process name" }, { "Cambiar…", "Change…" },
+            { "Perfil al entrar en el juego (se quita al salir)", "Profile when the game starts (removed when it closes)" },
+            { "Ninguno: uso las teclas", "None: I use the hotkeys" },
+            { "Desactivar el HDR al entrar en el juego", "Turn HDR off when the game starts" },
+            { "Volver a activarlo al salir, si estaba activado", "Turn it back on afterwards, if it was on" },
+            { "El HDR se cambia en el monitor del perfil elegido. Si no hay perfil, en el predeterminado.", "HDR changes on the chosen profile's monitor. With no profile, on the default one." },
+            { "Todavía no hay juegos. Pulsa \"Añadir juego\" con el juego abierto.", "No games yet. Press \"Add game\" while the game is running." },
+            { "Monitor predeterminado", "Default monitor" }, { "Idioma", "Language" }, { "General", "General" },
+            { "HDR: activado", "HDR: on" }, { "HDR: desactivado", "HDR: off" }, { "HDR: no disponible", "HDR: not available" },
+            { "Activar HDR", "Turn HDR on" }, { "Desactivar HDR", "Turn HDR off" }, { "HDR no disponible", "HDR not available" },
+            { "HDR activado", "HDR on" }, { "HDR desactivado", "HDR off" }, { "No se ha podido cambiar el HDR", "Could not change HDR" },
+            { "Volver a aplicar el perfil si el juego o Windows lo quitan", "Reapply the profile if the game or Windows removes it" },
+            { "Iniciar con Windows (minimizado junto al reloj)", "Start with Windows (minimized next to the clock)" },
+            { "Mostrar un aviso en pantalla al cambiar de perfil o de HDR", "Show an on-screen notice when the profile or HDR changes" },
+            { "Posición del aviso", "Notice position" },
+            { "Arriba, centro", "Top, center" }, { "Arriba, izquierda", "Top, left" }, { "Arriba, derecha", "Top, right" }, { "Abajo, centro", "Bottom, center" },
+            { "Aviso de ejemplo", "Sample notice" }, { "Así se verá en el juego", "This is how it looks in game" },
+            { "Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir.", "Closing the window keeps the app next to the clock. To quit: right-click its icon > Exit." },
+            { "Abrir", "Open" }, { "Salir", "Exit" }, { "sin perfil", "no profile" },
+            { "Perfil aplicado", "Profile applied" }, { "Abre la app para ver el motivo", "Open the app to see why" },
+            { "Ningún perfil aplicado", "No profile applied" }, { "{0} aplicado en {1}", "{0} applied to {1}" },
+            { "No se ha podido aplicar {0}", "Could not apply {0}" }, { "Windows no ha dejado aplicar {0}.", "Windows did not let {0} be applied." },
+            { "No encuentro el monitor de {0}. Revísalo en la app.", "Can't find the monitor for {0}. Check it in the app." },
+            { "La saturación no está disponible en ese monitor.", "Vibrance is not available on that monitor." },
+            { "La app no se cerró bien la última vez. He quitado el color que quedó puesto.", "The app did not close properly last time. The leftover color has been removed." },
+            { "Tiene que quedar al menos un perfil.", "At least one profile must remain." },
+            { "¿Eliminar el perfil \"{0}\"?", "Delete the profile \"{0}\"?" }, { "¿Quitar \"{0}\" de la lista?", "Remove \"{0}\" from the list?" },
+            { "Esa tecla ya la usa el perfil {0}.", "That hotkey is already used by {0}." },
+            { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
+            { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
+            { "No se ha podido guardar: {0}", "Could not save: {0}" },
+        };
+    }
+
     public class Profile
     {
         public string Name { get; set; }
         public int Brightness { get; set; }   // -100..100
         public int Contrast { get; set; }     // -100..99
         public double Gamma { get; set; }     // 0.50..4.00
+        public int Shadows { get; set; }      // 0..100: aclara solo las zonas oscuras
+        public int Vibrance { get; set; }     // 0..100; 50 = la que tenga el usuario en NVIDIA
+        public string Monitor { get; set; }   // "" = el predeterminado; "*" = todos; si no, ruta del monitor
+        public string MonitorName { get; set; }
         public int Mods { get; set; }         // 1=Alt 2=Ctrl 4=Shift
         public int Key { get; set; }
-        public Profile() { Name = "Perfil"; Gamma = 1.0; }
+        public Profile() { Name = "Perfil"; Gamma = 1.0; Vibrance = 50; Monitor = ""; MonitorName = ""; }
         public Profile Clone() { return (Profile)MemberwiseClone(); }
+        // Borrador sin guardar: copia con otros valores que recuerda de que perfil sale
+        [ScriptIgnore] public Profile Base;
+        [ScriptIgnore] public Profile Root { get { return Base ?? this; } }
+        public void CopyColor(Profile p) { Shadows = p.Shadows; Brightness = p.Brightness; Contrast = p.Contrast; Gamma = p.Gamma; Vibrance = p.Vibrance; }
+        public bool SameColor(Profile p)
+        {
+            return Shadows == p.Shadows && Brightness == p.Brightness && Contrast == p.Contrast && Vibrance == p.Vibrance
+                && Math.Round(Gamma * 100) == Math.Round(p.Gamma * 100);
+        }
         public override string ToString() { return Name; }
+    }
+
+    public class Game
+    {
+        public string Name { get; set; }
+        public string Process { get; set; }
+        public string Profile { get; set; }   // "" = no aplica ninguno
+        public bool HdrOff { get; set; }
+        public bool HdrRestore { get; set; }
+        public Game() { Name = ""; Process = ""; Profile = ""; HdrOff = true; HdrRestore = true; }
+        public string Key
+        {
+            get
+            {
+                string p = (Process ?? "").Trim().ToLowerInvariant();
+                return p.EndsWith(".exe") ? p.Substring(0, p.Length - 4) : p;
+            }
+        }
     }
 
     public class Config
     {
         public List<Profile> Profiles { get; set; }
-        public string Monitor { get; set; }        // "*" = todos; si no, ruta del monitor
+        public List<Game> Games { get; set; }
+        public string Monitor { get; set; }        // predeterminado: "*" = todos; si no, ruta del monitor
         public string MonitorName { get; set; }
-        public bool Auto { get; set; }
-        public string AutoProcess { get; set; }
-        public string AutoProfile { get; set; }
+        public string Language { get; set; }       // "es" o "en"
         public bool KeepApplied { get; set; }
         public bool LivePreview { get; set; }
         public bool ShowNotice { get; set; }
         public int NoticePlace { get; set; }           // indice de Notice.Places
-        public bool HdrOffInGame { get; set; }
-        public bool HdrRestoreAfter { get; set; }
         public List<string> HdrPending { get; set; }   // monitores cuyo HDR apago la app y hay que devolver
 
         public Config()
         {
-            Profiles = new List<Profile>();
+            Profiles = new List<Profile>(); Games = new List<Game>();
             Monitor = ""; MonitorName = "";
-            AutoProcess = "EscapeFromTarkov"; AutoProfile = "";
-            KeepApplied = true; LivePreview = true; HdrOffInGame = true; HdrRestoreAfter = true; ShowNotice = true; HdrPending = new List<string>();
+            Language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en";
+            KeepApplied = true; LivePreview = true; ShowNotice = true; HdrPending = new List<string>();
         }
 
-        public static string FilePath
-        {
-            get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "NoBlackZone.json"); }
-        }
+        public static string Folder { get { return Path.GetDirectoryName(Application.ExecutablePath); } }
+        public static string FilePath { get { return Path.Combine(Folder, "NoBlackZone.json"); } }
 
         public static Config Defaults()
         {
@@ -69,23 +152,33 @@ namespace NoBlackZone
             c.Profiles.Add(new Profile { Name = "NORMAL", Mods = 3, Key = (int)Keys.D0 });
             c.Profiles.Add(new Profile { Name = "LOW", Contrast = 5, Gamma = 2.0, Mods = 3, Key = (int)Keys.D9 });
             c.Profiles.Add(new Profile { Name = "FULL", Contrast = 5, Gamma = 2.5, Mods = 3, Key = (int)Keys.D8 });
-            c.AutoProfile = "LOW";
+            c.Games.Add(new Game { Name = "Escape from Tarkov", Process = "EscapeFromTarkov" });
             return c;
         }
+
+        static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
 
         public static Config Load()
         {
             if (!File.Exists(FilePath)) return Defaults();
             try
             {
-                var c = new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(FilePath, Encoding.UTF8));
+                string text = File.ReadAllText(FilePath, Encoding.UTF8);
+                var js = new JavaScriptSerializer();
+                var c = js.Deserialize<Config>(text);
                 if (c == null || c.Profiles == null || c.Profiles.Count == 0) throw new InvalidDataException();
+                var raw = (Dictionary<string, object>)js.DeserializeObject(text);
+                if (!raw.ContainsKey("Games")) c.Games = new List<Game> { FromVersion1(raw) };
+                if (c.Games == null) c.Games = new List<Game>();
                 if (c.HdrPending == null) c.HdrPending = new List<string>();
                 foreach (var p in c.Profiles)
                 {
-                    p.Brightness = Math.Max(-100, Math.Min(100, p.Brightness));
-                    p.Contrast = Math.Max(-100, Math.Min(99, p.Contrast));
+                    p.Brightness = Clamp(p.Brightness, -100, 100);
+                    p.Contrast = Clamp(p.Contrast, -100, 99);
+                    p.Shadows = Clamp(p.Shadows, 0, 100);
+                    p.Vibrance = Clamp(p.Vibrance, 0, 100);
                     p.Gamma = Math.Max(0.5, Math.Min(4.0, p.Gamma));
+                    if (p.Monitor == null) p.Monitor = "";
                 }
                 return c;
             }
@@ -97,11 +190,89 @@ namespace NoBlackZone
             }
         }
 
-        public void Save()
+        // La version 1 solo admitia un juego, con sus opciones sueltas
+        static Game FromVersion1(Dictionary<string, object> raw)
         {
-            string tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, new JavaScriptSerializer().Serialize(this), Encoding.UTF8);
-            if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
+            Func<string, object, object> get = (k, d) => raw.ContainsKey(k) && raw[k] != null ? raw[k] : d;
+            string process = (string)get("AutoProcess", "EscapeFromTarkov");
+            return new Game
+            {
+                Process = process, Name = process.StartsWith("EscapeFromTarkov", StringComparison.OrdinalIgnoreCase) ? "Escape from Tarkov" : process,
+                Profile = (bool)get("Auto", false) ? (string)get("AutoProfile", "") : "",
+                HdrOff = (bool)get("HdrOffInGame", true), HdrRestore = (bool)get("HdrRestoreAfter", true)
+            };
+        }
+
+        public void Save() { Files.Write(FilePath, new JavaScriptSerializer().Serialize(this)); }
+    }
+
+    static class Files
+    {
+        // Escribe aparte y sustituye, para no dejar nunca un archivo a medias
+        public static void Write(string path, string text)
+        {
+            string tmp = path + ".tmp";
+            for (int i = 0; ; i++)   // el antivirus puede tener el archivo cogido un instante
+                try
+                {
+                    File.WriteAllText(tmp, text, Encoding.UTF8);
+                    if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    if (i == 5 || !(ex is IOException || ex is UnauthorizedAccessException)) throw;
+                    System.Threading.Thread.Sleep(40);
+                }
+        }
+    }
+
+    // Saturacion de NVIDIA (digital vibrance). NVAPI no documenta estas funciones: si faltan o fallan, se desactiva.
+    public static class Vibrance
+    {
+        [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
+        static extern IntPtr Query(uint id);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int InitFn();
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int HandleFn([MarshalAs(UnmanagedType.LPStr)] string name, out IntPtr h);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int InfoFn(IntPtr h, uint output, ref Info i);
+        [StructLayout(LayoutKind.Sequential)] struct Info { public uint Version; public int Current, Min, Max, Default; }
+        static HandleFn handle; static InfoFn read, write;
+        public static readonly bool Available = Init();
+
+        static T Fn<T>(uint id) { return (T)(object)Marshal.GetDelegateForFunctionPointer(Query(id), typeof(T)); }
+
+        static bool Init()
+        {
+            try
+            {
+                if (Fn<InitFn>(0x0150E828)() != 0) return false;
+                handle = Fn<HandleFn>(0x35C29134); read = Fn<InfoFn>(0x0E45002D); write = Fn<InfoFn>(0x4A82C2B1);
+                return true;
+            }
+            catch (Exception) { return false; }   // sin NVIDIA, proceso de 32 bits o driver sin estas funciones
+        }
+
+        static bool Read(string gdi, out IntPtr h, out Info i)
+        {
+            i = new Info { Version = 20 | 0x10000 }; h = IntPtr.Zero;
+            return Available && handle(gdi, out h) == 0 && read(h, 0, ref i) == 0 && i.Max > i.Min;
+        }
+
+        // -1 = este monitor no lo admite
+        public static int Get(string gdi)
+        {
+            IntPtr h; Info i;
+            return Read(gdi, out h, out i) ? i.Current : -1;
+        }
+
+        public static bool Set(string gdi, int level)
+        {
+            IntPtr h; Info i;
+            if (!Read(gdi, out h, out i)) return false;
+            level = Math.Max(i.Min, Math.Min(i.Max, level));
+            if (i.Current == level) return true;
+            i.Current = level;
+            return write(h, 0, ref i) == 0;
         }
     }
 
@@ -117,7 +288,7 @@ namespace NoBlackZone
             var parts = (id ?? "").Split('#');
             return parts.Length > 1 ? parts[1] : "";
         }
-        public override string ToString() { return Name + (Primary ? "  (principal)" : ""); }
+        public override string ToString() { return Name; }
     }
 
     public static class Display
@@ -214,20 +385,28 @@ namespace NoBlackZone
             return r.Count == 1 ? r : new List<MonitorInfo>();
         }
 
-        // Misma formula que RivaTuner 2.24: contraste, despues gamma, despues brillo.
+        // Sombras, contraste, gamma y brillo. Con sombras a 0 es la misma formula que RivaTuner 2.24.
         public static ushort[] Ramp(Profile p)
         {
             var r = new ushort[768];
             for (int i = 0; i < 256; i++)
             {
-                double v = i;
-                if (p.Contrast < 0) v = (i - 128) * (p.Contrast + 128) / 128.0 + 128;
-                else if (p.Contrast > 0) v = (i - 127) * 127.0 / (127 - Math.Min(99, p.Contrast)) + 127;
+                double v = Lift(i / 255.0, p.Shadows) * 255;
+                if (p.Contrast < 0) v = (v - 128) * (p.Contrast + 128) / 128.0 + 128;
+                else if (p.Contrast > 0) v = (v - 127) * 127.0 / (127 - Math.Min(99, p.Contrast)) + 127;
                 v = Math.Pow(Math.Max(0, v) / 255.0, 1.0 / p.Gamma) * 255.0 + p.Brightness;
-                v = Math.Max(0, Math.Min(255, v));
-                r[i] = r[i + 256] = r[i + 512] = (ushort)Math.Round(v * 257);
+                int w = (int)Math.Round(Math.Max(0, Math.Min(255, v)) * 257), id = i * 257;
+                // Windows rechaza la curva entera si algun punto se aleja mas de esto del valor neutro
+                r[i] = r[i + 256] = r[i + 512] = (ushort)Math.Max(id - 32767, Math.Min(id + 32767, w));
             }
             return r;
+        }
+
+        // Aclara por debajo del 60 % de luz y deja igual el negro puro y todo lo demas
+        static double Lift(double x, int shadows)
+        {
+            const double top = 0.6;
+            return x >= top ? x : x + 2.2 * shadows / 100.0 * x * (1 - x / top) * (1 - x / top);
         }
 
         public static bool Set(string gdi, ushort[] ramp)
@@ -347,16 +526,16 @@ namespace NoBlackZone
         public void SetHotkey(int mods, int key) { Mods = mods; KeyCode2 = key; Text = Describe(mods, key); }
         public static string Describe(int mods, int key)
         {
-            if (key == 0) return "Sin tecla";
+            if (key == 0) return L.T("Sin tecla");
             string s = "";
             if ((mods & 2) != 0) s += "Ctrl + ";
             if ((mods & 1) != 0) s += "Alt + ";
-            if ((mods & 4) != 0) s += "Mayús + ";
+            if ((mods & 4) != 0) s += L.T("Mayús") + " + ";
             if (key >= (int)Keys.D0 && key <= (int)Keys.D9) return s + (char)key;
             if (key >= (int)Keys.NumPad0 && key <= (int)Keys.NumPad9) return s + "Num " + (key - (int)Keys.NumPad0);
             return s + (Keys)key;
         }
-        protected override void OnEnter(EventArgs e) { base.OnEnter(e); Text = "Pulsa la combinación…"; }
+        protected override void OnEnter(EventArgs e) { base.OnEnter(e); Text = L.T("Pulsa la combinación…"); }
         protected override void OnLeave(EventArgs e) { base.OnLeave(e); Text = Describe(Mods, KeyCode2); }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -370,7 +549,7 @@ namespace NoBlackZone
                 bool alone = (k >= Keys.F1 && k <= Keys.F24) || (k >= Keys.NumPad0 && k <= Keys.Divide)
                           || k == Keys.Pause || k == Keys.Scroll || k == Keys.Insert || k == Keys.Home || k == Keys.End
                           || k == Keys.PageUp || k == Keys.PageDown;
-                if ((mods & 3) == 0 && !alone) { Text = "Añade Ctrl o Alt"; return true; }
+                if ((mods & 3) == 0 && !alone) { Text = L.T("Añade Ctrl o Alt"); return true; }
                 SetHotkey(mods, (int)k);
             }
             if (HotkeyChanged != null) HotkeyChanged(this, EventArgs.Empty);
@@ -529,16 +708,17 @@ namespace NoBlackZone
                 case Keys.End: Value = Maximum; break;
             }
         }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Color on = Enabled ? Theme.Accent : Theme.Line;
             float y = Height / 2f, x = Pos(val), n = Pos(Neutral), r = Height / 4.6f;
             using (var p = new Pen(Theme.Line, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, Pad, y, Width - Pad, y);
             using (var p = new Pen(Theme.Dim, 1)) g.DrawLine(p, n, y - r, n, y + r);
-            if (Math.Abs(x - n) > 1) using (var p = new Pen(Theme.Accent, 4)) g.DrawLine(p, n, y, x, y);
+            if (Math.Abs(x - n) > 1) using (var p = new Pen(on, 4)) g.DrawLine(p, n, y, x, y);
             using (var b = new SolidBrush(Theme.Back)) g.FillEllipse(b, x - r, y - r, 2 * r, 2 * r);
-            using (var p = new Pen(Theme.Accent, Focused ? 3.5f : 2.2f)) g.DrawEllipse(p, x - r, y - r, 2 * r, 2 * r);
-            using (var b = new SolidBrush(Theme.Accent)) g.FillEllipse(b, x - r / 3, y - r / 3, 2 * r / 3, 2 * r / 3);
+            using (var p = new Pen(on, Focused ? 3.5f : 2.2f)) g.DrawEllipse(p, x - r, y - r, 2 * r, 2 * r);
+            using (var b = new SolidBrush(on)) g.FillEllipse(b, x - r / 3, y - r / 3, 2 * r / 3, 2 * r / 3);
         }
     }
 
@@ -556,10 +736,6 @@ namespace NoBlackZone
     public class Check : CheckBox
     {
         protected override void OnPaint(PaintEventArgs e) { Glyph.Paint(e.Graphics, this, Checked, false); }
-    }
-    public class Radio : RadioButton
-    {
-        protected override void OnPaint(PaintEventArgs e) { Glyph.Paint(e.Graphics, this, Checked, true); }
     }
     static class Glyph
     {
@@ -688,21 +864,149 @@ namespace NoBlackZone
         public override Color SeparatorLight { get { return Theme.Panel; } }
     }
 
-    // Decide que curva va en que monitor. No depende de la ventana.
+    // Decide que perfil va en cada monitor. No depende de la ventana.
     public class Engine
     {
         public Config Cfg;
-        public Profile Active;
-        public string Status = "Ningún perfil aplicado";
-        public Action Changed;
-        readonly Dictionary<string, string> touched = new Dictionary<string, string>(); // id -> nombre
-        bool gameRunning, hdrGameRunning;
+        public string Status = "";
+        public Action Changed, SaveNeeded;
+        public Action<string, string, bool, string> Announce;   // titulo, detalle, hay cambio de HDR, monitor
+        readonly Dictionary<string, Profile> active = new Dictionary<string, Profile>();   // monitor -> perfil
+        readonly HashSet<Game> running = new HashSet<Game>();
+        Dictionary<string, int> saved = new Dictionary<string, int>();   // monitor tocado -> saturacion que tenia
         int forceTicks;   // al cambiar el HDR Windows borra la curva: se vuelve a poner
-        public Action SaveNeeded;
-        public Action<string, string, bool> Announce;   // titulo, detalle, hay cambio de HDR
         string hdrMessage;
 
-        // Estado conjunto de los monitores elegidos: null = ninguno es compatible
+        public static string StatePath { get { return Path.Combine(Config.Folder, "NoBlackZone.estado.json"); } }
+
+        public Engine(Config c) { Cfg = c; Status = L.T("Ningún perfil aplicado"); Recover(); }
+
+        // ---------- recuperacion ----------
+        // El archivo de estado existe solo mientras hay color puesto. Si sigue ahi al arrancar, la app no se cerro bien.
+        void Recover()
+        {
+            if (!File.Exists(StatePath)) return;
+            try { saved = new JavaScriptSerializer().Deserialize<Dictionary<string, int>>(File.ReadAllText(StatePath)) ?? saved; } catch (Exception) { }
+            if (saved.Count == 0) { WriteState(); return; }
+            CleanUnused();
+            Status = L.T("La app no se cerró bien la última vez. He quitado el color que quedó puesto.");
+        }
+
+        void WriteState()
+        {
+            try { if (saved.Count == 0) File.Delete(StatePath); else Files.Write(StatePath, new JavaScriptSerializer().Serialize(saved)); }
+            catch (Exception) { }   // sin permiso de escritura la app sigue funcionando, solo se pierde la recuperacion
+        }
+
+        // Limpia los monitores tocados que ya no tienen perfil; los desconectados esperan a volver
+        void CleanUnused()
+        {
+            var all = Display.List();
+            foreach (var id in new List<string>(saved.Keys))
+            {
+                if (active.ContainsKey(id)) continue;
+                var ms = Display.Resolve(id, all);
+                if (ms.Count == 1 && !active.ContainsKey(ms[0].Id)) Clean(ms[0], id);
+            }
+        }
+
+        void Clean(MonitorInfo m, string id)
+        {
+            Display.Set(m.Gdi, Display.Ramp(new Profile()));
+            if (saved[id] >= 0) Vibrance.Set(m.Gdi, saved[id]);
+            saved.Remove(id); WriteState();
+        }
+
+        // ---------- perfiles ----------
+        public string Spec(Profile p) { return string.IsNullOrEmpty(p.Root.Monitor) ? Cfg.Monitor : p.Root.Monitor; }
+        // Lo que hay en pantalla de un perfil: el mismo, un borrador suyo o nada
+        public Profile Shown(Profile p) { foreach (var a in active.Values) if (a.Root == p.Root) return a; return null; }
+        public bool IsActive(Profile p) { return Shown(p) != null; }
+        public bool AnyActive { get { return active.Count > 0; } }
+        public string ActiveNames()
+        {
+            var n = new List<string>();
+            foreach (var p in active.Values) if (!n.Contains(p.Root.Name)) n.Add(p.Root.Name);
+            return string.Join(", ", n.ToArray());
+        }
+
+        public bool Apply(Profile p)
+        {
+            var targets = Display.Resolve(Spec(p), Display.List());
+            foreach (var id in new List<string>(active.Keys))
+                if (active[id].Root == p.Root && !targets.Exists(m => m.Id == id)) active.Remove(id);
+            bool ok = targets.Count > 0, color = true; var names = new List<string>();
+            foreach (var m in targets)
+            {
+                active[m.Id] = p; names.Add(m.Name);
+                if (!Push(m, p, ref color)) ok = false;
+            }
+            CleanUnused();
+            if (targets.Count == 0) Status = L.T("No encuentro el monitor de {0}. Revísalo en la app.", p.Root.Name);
+            else if (!ok) Status = L.T("Windows no ha dejado aplicar {0}.", p.Root.Name);
+            else Status = L.T("{0} aplicado en {1}", p.Root.Name, string.Join(", ", names.ToArray())) + (color ? "" : ". " + L.T("La saturación no está disponible en ese monitor."));
+            Notify();
+            return ok;
+        }
+
+        bool Push(MonitorInfo m, Profile p, ref bool color)
+        {
+            if (!saved.ContainsKey(m.Id)) { saved[m.Id] = Vibrance.Get(m.Gdi); WriteState(); }
+            int own = saved[m.Id];
+            if (own < 0) { if (p.Vibrance != 50) color = false; } else if (!Vibrance.Set(m.Gdi, p.Vibrance == 50 ? own : p.Vibrance)) color = false;
+            return Display.Set(m.Gdi, Display.Ramp(p));
+        }
+
+        public void Remove(Profile p)
+        {
+            foreach (var id in new List<string>(active.Keys)) if (active[id].Root == p.Root) active.Remove(id);
+            CleanUnused(); Notify();
+        }
+
+        void Clear(List<MonitorInfo> ms)
+        {
+            foreach (var m in ms) active.Remove(m.Id);
+            CleanUnused(); Status = L.T("Color quitado"); Notify();
+        }
+
+        public void Reset() { active.Clear(); CleanUnused(); Status = L.T("Ningún perfil aplicado"); Notify(); }
+
+        // Cambia el monitor predeterminado: los perfiles que lo usan se mudan
+        public void DefaultMonitorChanged()
+        {
+            foreach (var p in new List<Profile>(new HashSet<Profile>(active.Values))) if (string.IsNullOrEmpty(p.Root.Monitor)) Apply(p);
+        }
+
+        // Se ha conectado, quitado o renumerado un monitor
+        public void DisplaysChanged()
+        {
+            var all = Display.List();
+            foreach (var id in new List<string>(active.Keys))
+            {
+                if (all.Exists(m => m.Id == id)) continue;
+                var p = active[id]; var now = Display.Resolve(id, all);
+                if (now.Count != 1 || active.ContainsKey(now[0].Id)) continue;   // sigue desconectado
+                active.Remove(id); active[now[0].Id] = p;
+                if (saved.ContainsKey(id)) { saved[now[0].Id] = saved[id]; saved.Remove(id); WriteState(); }
+            }
+            CleanUnused(); forceTicks = 2; PushAll(); Notify();
+        }
+
+        void PushAll()
+        {
+            bool force = forceTicks > 0, color = true; if (force) forceTicks--;
+            if (active.Count == 0 || !(Cfg.KeepApplied || force)) return;
+            foreach (var m in Display.List())
+            {
+                Profile p;
+                if (active.TryGetValue(m.Id, out p) && (force || !Display.Same(Display.Get(m.Gdi), Display.Ramp(p)))) Push(m, p, ref color);
+            }
+        }
+
+        void Notify() { if (Changed != null) Changed(); }
+
+        // ---------- HDR ----------
+        // Estado conjunto del monitor predeterminado: null = ninguno es compatible
         public bool? HdrState()
         {
             bool? r = null;
@@ -724,159 +1028,160 @@ namespace NoBlackZone
                 Cfg.HdrPending.Remove(m.Id);   // manda lo que elige el usuario
                 SetHdr(m, on);
             }
-            Finish();
+            HdrDone();
         }
 
         bool SetHdr(MonitorInfo m, bool on)
         {
             bool ok = Hdr.Set(m.Id, on);
-            Status = ok ? "HDR " + (on ? "activado" : "desactivado") + " en " + m.Name : "Windows no ha dejado cambiar el HDR de " + m.Name;
-            hdrMessage = ok ? "HDR " + (on ? "activado" : "desactivado") : "No se ha podido cambiar el HDR";
+            hdrMessage = !ok ? L.T("No se ha podido cambiar el HDR") : on ? L.T("HDR activado") : L.T("HDR desactivado");
+            Status = hdrMessage + " (" + m.Name + ")";
             return ok;
         }
 
-        void Finish() { forceTicks = 2; if (SaveNeeded != null) SaveNeeded(); Notify(); }
+        void HdrDone() { forceTicks = 2; if (SaveNeeded != null) SaveNeeded(); Notify(); }
 
-        void HdrTick(bool run)
+        // ---------- juegos ----------
+        Profile ProfileOf(Game g) { return string.IsNullOrEmpty(g.Profile) ? null : Cfg.Profiles.Find(p => p.Name == g.Profile); }
+
+        // Tras editar un juego que esta abierto, se vuelve a tratar como recien abierto
+        public void Restart(Game g) { running.Remove(g); }
+
+        static HashSet<string> Processes()
         {
-            if (run && !hdrGameRunning && Cfg.HdrOffInGame)
-            {
-                bool any = false;
-                foreach (var m in Display.Resolve(Cfg.Monitor, Display.List()))
-                    if (Hdr.Get(m.Id) == true)
-                    {
-                        any = true;
-                        if (SetHdr(m, false) && !Cfg.HdrPending.Contains(m.Id)) Cfg.HdrPending.Add(m.Id);
-                    }
-                if (any) Finish();
-            }
-            else if (!run && Cfg.HdrPending.Count > 0)
-            {
-                if (!Cfg.HdrRestoreAfter) Cfg.HdrPending.Clear();
-                else
-                    foreach (var id in Cfg.HdrPending.ToArray())
-                    {
-                        var m = Display.List().Find(x => x.Id == id);
-                        if (m == null) continue;      // desconectado: se hara cuando vuelva
-                        Cfg.HdrPending.Remove(id); SetHdr(m, true); Finish();
-                    }
-            }
-            hdrGameRunning = run && Cfg.HdrOffInGame;
+            var names = new HashSet<string>();
+            foreach (var p in Process.GetProcesses()) { names.Add(p.ProcessName.ToLowerInvariant()); p.Dispose(); }
+            return names;
         }
-
-        public Engine(Config c) { Cfg = c; }
-
-        public bool Apply(Profile p)
-        {
-            Active = p;
-            var all = Display.List();
-            var targets = Display.Resolve(Cfg.Monitor, all);
-            RestoreExcept(targets, all);
-            bool ok = targets.Count > 0;
-            var names = new List<string>();
-            var ramp = Display.Ramp(p);
-            foreach (var m in targets)
-            {
-                touched[m.Id] = m.Name;
-                if (!Display.Set(m.Gdi, ramp)) ok = false;
-                names.Add(m.Name);
-            }
-            if (targets.Count == 0) Status = "No encuentro el monitor elegido. Revísalo en Configuración.";
-            else if (!ok) Status = "Windows ha rechazado estos valores. Prueba con unos menos extremos.";
-            else Status = p.Name + " aplicado en " + string.Join(" y ", names.ToArray());
-            Notify();
-            return ok;
-        }
-
-        void RestoreExcept(List<MonitorInfo> keep, List<MonitorInfo> all)
-        {
-            var linear = Display.Ramp(new Profile());
-            foreach (var m in all)
-                if (touched.ContainsKey(m.Id) && !keep.Exists(k => k.Id == m.Id)) { Display.Set(m.Gdi, linear); touched.Remove(m.Id); }
-        }
-
-        public void Reset()
-        {
-            Active = null;
-            RestoreExcept(new List<MonitorInfo>(), Display.List());
-            Status = "Ningún perfil aplicado";
-            Notify();
-        }
-
-        void Notify() { if (Changed != null) Changed(); }
 
         public void Tick()
         {
-            bool run = (Cfg.Auto || Cfg.HdrOffInGame || Cfg.HdrPending.Count > 0) && IsRunning(Cfg.AutoProcess);
-            hdrMessage = null; string color = null;
-            HdrTick(run);   // antes que el color, porque cambiar el HDR borra la curva
-            if (Cfg.Auto)
+            running.RemoveWhere(g => !Cfg.Games.Contains(g));
+            if (Cfg.Games.Count > 0 || Cfg.HdrPending.Count > 0)
             {
-                if (run != gameRunning)
+                var names = Processes();
+                foreach (var g in Cfg.Games.ToArray())
                 {
-                    gameRunning = run;
-                    var p = Cfg.Profiles.Find(x => x.Name == Cfg.AutoProfile);
-                    if (run && p != null) color = Apply(p) ? p.Name : "No se ha podido aplicar " + p.Name;
-                    else if (!run && Active != null) { Reset(); color = "Color quitado"; }
+                    bool now = g.Key.Length > 0 && names.Contains(g.Key);
+                    if (now == running.Contains(g)) continue;
+                    if (now) { running.Add(g); Entered(g); } else { running.Remove(g); Left(g); }
+                }
+                if (Cfg.HdrPending.Count > 0 && !AnyHdrGame()) { hdrMessage = null; RestoreHdr(); Tell(null, Cfg.Monitor); }
+            }
+            PushAll();
+        }
+
+        bool AnyHdrGame() { foreach (var g in running) if (g.HdrOff) return true; return false; }
+
+        void Entered(Game g)
+        {
+            var p = ProfileOf(g); string spec = p == null ? Cfg.Monitor : Spec(p); hdrMessage = null;
+            if (g.HdrOff)   // antes que el color, porque cambiar el HDR borra la curva
+            {
+                bool any = false;
+                foreach (var m in Display.Resolve(spec, Display.List()))
+                    if (Hdr.Get(m.Id) == true)
+                    {
+                        any = true;
+                        if (SetHdr(m, false) && g.HdrRestore && !Cfg.HdrPending.Contains(m.Id)) Cfg.HdrPending.Add(m.Id);
+                    }
+                if (any) HdrDone();
+            }
+            Tell(p == null ? null : Apply(p) ? p.Name : L.T("No se ha podido aplicar {0}", p.Name), spec);
+        }
+
+        void Left(Game g)
+        {
+            var p = ProfileOf(g); string title = null, spec = p == null ? Cfg.Monitor : Spec(p); hdrMessage = null;
+            if (p != null)
+            {
+                Clear(Display.Resolve(spec, Display.List())); title = L.T("Color quitado");
+                foreach (var other in running)
+                {
+                    var q = ProfileOf(other); if (q == null) continue;
+                    if (Apply(q)) title = q.Name; break;      // sigue abierto otro juego con perfil
                 }
             }
-            else gameRunning = false;
-            if (Announce != null && (color != null || hdrMessage != null))
-                Announce(color ?? hdrMessage, color != null && hdrMessage != null ? hdrMessage : "NoBlackZone", hdrMessage != null);
-            bool force = forceTicks > 0; if (force) forceTicks--;
-            if ((Cfg.KeepApplied || force) && Active != null)
+            if (!AnyHdrGame()) RestoreHdr();
+            Tell(title, spec);
+        }
+
+        void RestoreHdr()
+        {
+            foreach (var id in Cfg.HdrPending.ToArray())
             {
-                var ramp = Display.Ramp(Active);
-                foreach (var m in Display.Resolve(Cfg.Monitor, Display.List()))
-                    if (force || !Display.Same(Display.Get(m.Gdi), ramp)) { touched[m.Id] = m.Name; Display.Set(m.Gdi, ramp); }
+                var m = Display.List().Find(x => x.Id == id);
+                if (m == null) continue;      // desconectado: se hara cuando vuelva
+                Cfg.HdrPending.Remove(id); SetHdr(m, true); HdrDone();
             }
         }
 
-        static bool IsRunning(string name)
+        // Un solo aviso aunque cambien a la vez el color y el HDR
+        void Tell(string color, string spec)
         {
-            name = (name ?? "").Trim();
-            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 4);
-            if (name.Length == 0) return false;
-            var ps = Process.GetProcessesByName(name);
-            foreach (var p in ps) p.Dispose();
-            return ps.Length > 0;
+            if (Announce == null || (color == null && hdrMessage == null)) return;
+            Announce(color ?? hdrMessage, color != null && hdrMessage != null ? hdrMessage : "NoBlackZone", hdrMessage != null, spec);
         }
     }
 
     public class MainForm : Form
     {
+        // Opcion de una lista de monitores
+        class MonitorItem
+        {
+            public string Spec, Name, Text;
+            public override string ToString() { return Text; }
+        }
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        readonly Config cfg; readonly Engine engine; readonly HotkeyWindow hot = new HotkeyWindow(); readonly Notice notice = new Notice();
+        static readonly string[] Sliders = { "Sombras", "Brillo", "Contraste", "Gamma", "Saturación" };
+        static readonly int[] Lo = { 0, -100, -100, 50, 0 }, Hi = { 100, 100, 99, 400, 100 }, Mid = { 0, 0, 0, 100, 50 };
+        const int GammaRow = 3, VibranceRow = 4;
+
+        readonly Config cfg; readonly Engine engine;
+        readonly HotkeyWindow hot = new HotkeyWindow(); readonly Notice notice = new Notice();
         readonly NotifyIcon tray = new NotifyIcon();
-        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-        readonly System.Windows.Forms.Timer saveTimer = new System.Windows.Forms.Timer();
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer(), saveTimer = new System.Windows.Forms.Timer();
         bool loading, reallyExit, allowShow, keysPending;
 
-        Panel pgProfiles, pgConfig; TabButton tabProfiles, tabConfig;
-        ListBox list; TextBox name; HotkeyBox key; CurveView curve; Label status, hotWarn;
-        Slider[] bars = new Slider[3]; NumericUpDown[] nums = new NumericUpDown[3];
-        CheckBox live, keep, startup, hdrGame, hdrBack, showNotice; ComboBox noticePlace; Label hdrText; Button hdrBtn; ComboBox monitor, autoProfile; RadioButton manual, auto; TextBox process;
+        Panel[] pages; TabButton[] tabs; int page; Label status;
+        ListBox list; TextBox name; HotkeyBox key; CurveView curve; Label hotWarn; Combo profileMonitor; CheckBox live;
+        Slider[] bars; NumericUpDown[] nums; Button saveBtn, saveNewBtn, discardBtn;
+        readonly Dictionary<Profile, Profile> drafts = new Dictionary<Profile, Profile>();   // perfil -> cambios sin guardar
+        ListBox games; Panel gameEdit; Label gameEmpty; TextBox gameName, gameProcess; Combo gameProfile; CheckBox gameHdr, gameHdrBack;
+        Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice; Label hdrText; Button hdrBtn;
 
         public MainForm(Config c, bool show)
         {
-            cfg = c; engine = new Engine(c); allowShow = show;
+            cfg = c; allowShow = show; L.Language = cfg.Language;
             if (cfg.Monitor == "")
             {
                 var prim = Display.List().Find(m => m.Primary);
                 if (prim != null) { cfg.Monitor = prim.Id; cfg.MonitorName = prim.Name; }
             }
+            engine = new Engine(c);
             Build();
-            engine.Changed = RefreshStatus; engine.SaveNeeded = SaveSoon;
+            engine.Changed = RefreshStatus; engine.SaveNeeded = SaveSoon; engine.Announce = Say;
             hot.Pressed = i => { if (i >= 0 && i < cfg.Profiles.Count) ApplyAndSay(cfg.Profiles[i]); };
-            engine.Announce = Say;
-            RegisterKeys();
-            FillList(0); FillConfig(); BuildTray(); RefreshStatus();
-            timer.Interval = 2000; timer.Tick += delegate { engine.Tick(); if (keysPending && !key.Focused) RegisterKeys(); if (Visible && pgConfig.Visible) RefreshHdr(); }; timer.Start();
+            FillAll(0, 0); RegisterKeys();
+            timer.Interval = 2000; timer.Tick += delegate { Tick(); }; timer.Start();
             saveTimer.Interval = 400; saveTimer.Tick += delegate { saveTimer.Stop(); SaveNow(); };
             SystemEvents.DisplaySettingsChanged += OnDisplays;
         }
 
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); Theme.DarkScroll(list); }
+        void Tick()
+        {
+            engine.Tick();
+            if (keysPending && !key.Focused) RegisterKeys();
+            if (Visible && page == 2) RefreshHdr();
+        }
+
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
 
         protected override void SetVisibleCore(bool v)
         {
@@ -889,147 +1194,220 @@ namespace NoBlackZone
         void OnDisplays(object s, EventArgs e)
         {
             if (IsDisposed || !IsHandleCreated) return;
-            BeginInvoke((Action)delegate { FillMonitors(); if (engine.Active != null) engine.Apply(engine.Active); });
+            BeginInvoke((Action)delegate { FillMonitors(); engine.DisplaysChanged(); });
         }
 
         // ---------- construccion de la ventana ----------
         static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
         { c.SetBounds(x, y, w, h); parent.Controls.Add(c); return c; }
         static Label Lbl(Control p, string t, int x, int y, int w, bool dim)
-        { var l = Add(p, new Label(), x - 3, y, w, 20); l.Text = t; l.ForeColor = dim ? Theme.Dim : Theme.Text; return l; }
+        { var l = Add(p, new Label(), x - 3, y, w, 20); l.Text = t; l.ForeColor = dim ? Theme.Dim : Theme.Text; l.UseMnemonic = false; return l; }
+        static void Title(Control p, string t, int x, int y, int w) { Lbl(p, t, x, y, w, false).Font = Theme.Head; }
         static Button Btn(Control p, string t, int x, int y, int w, bool main)
         {
             var b = Add(p, new Button(), x, y, w, 32); b.Text = t; b.Font = Theme.Head; b.FlatStyle = FlatStyle.Flat;
             b.BackColor = main ? Theme.Accent : Theme.Field; b.ForeColor = main ? Theme.Back : Theme.Text;
             b.FlatAppearance.BorderSize = 0;
+            b.Paint += (s, e) =>   // Windows pinta el texto apagado casi negro
+            {
+                if (b.Enabled) return;
+                e.Graphics.Clear(b.BackColor);
+                TextRenderer.DrawText(e.Graphics, b.Text, b.Font, b.ClientRectangle, Color.FromArgb(112, 112, 112), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            };
             b.FlatAppearance.MouseOverBackColor = main ? Color.FromArgb(176, 255, 146) : Theme.Line; b.FlatAppearance.MouseDownBackColor = main ? Theme.Dim : Theme.Back; return b;
         }
         static void Field(Control c) { c.BackColor = Theme.Field; c.ForeColor = Theme.Text; }
+        static TextBox Txt(Control p, int x, int y, int w)
+        { var t = Add(p, new TextBox(), x, y, w, 26); Field(t); t.BorderStyle = BorderStyle.FixedSingle; return t; }
+        static Combo Cmb(Control p, int x, int y, int w) { return Add(p, new Combo(), x, y, w, 28); }
+        static Check Chk(Control p, string t, int x, int y, int w) { var c = Add(p, new Check(), x, y, w, 26); c.Text = t; return c; }
+        static ListBox Lst(Control p, int h)
+        {
+            var l = Add(p, new ListBox(), 16, 16, 220, h); Field(l); l.BorderStyle = BorderStyle.None;
+            l.DrawMode = DrawMode.OwnerDrawFixed; l.IntegralHeight = false; l.HandleCreated += delegate { Theme.DarkScroll(l); };
+            return l;
+        }
 
         void Build()
         {
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
             Text = "NoBlackZone"; Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Back; ForeColor = Theme.Text;
-            ClientSize = new Size(760, 612); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen; Icon = Logo.ToIcon(32);
+            ClientSize = new Size(760, 672); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
+            if (tray.Icon == null) { StartPosition = FormStartPosition.CenterScreen; Icon = Logo.ToIcon(32); }
 
             var head = Add(this, new Header(), 0, 0, 760, 112);
-            tabProfiles = Add(head, new TabButton(), 486, 38, 110, 38); tabProfiles.Text = "Perfiles";
-            tabConfig = Add(head, new TabButton(), 604, 38, 140, 38); tabConfig.Text = "Configuración";
-            tabProfiles.Click += delegate { ShowTab(true); }; tabConfig.Click += delegate { ShowTab(false); };
-            pgProfiles = Add(this, new Panel(), 16, 116, 728, 440); pgConfig = Add(this, new Panel(), 16, 116, 728, 440);
-            pgProfiles.BackColor = pgConfig.BackColor = Theme.Panel;
-            status = Lbl(this, "", 18, 574, 724, false);
-
-            // Perfiles
-            list = Add(pgProfiles, new ListBox(), 16, 16, 220, 330);
-            Field(list); list.BorderStyle = BorderStyle.None; list.DrawMode = DrawMode.OwnerDrawFixed; list.IntegralHeight = false;
-            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); };
-            list.DoubleClick += delegate { if (Cur != null) engine.Apply(Cur); };
-            Btn(pgProfiles, "Nuevo", 16, 354, 106, false).Click += delegate { AddProfile(new Profile { Name = "Nuevo perfil" }); };
-            Btn(pgProfiles, "Duplicar", 130, 354, 106, false).Click += delegate
-            { if (Cur != null) { var p = Cur.Clone(); p.Key = p.Mods = 0; AddProfile(p); } };
-            Btn(pgProfiles, "Eliminar", 16, 392, 220, false).Click += delegate { DeleteProfile(); };
-
-            Lbl(pgProfiles, "Nombre", 260, 16, 200, true);
-            name = Add(pgProfiles, new TextBox(), 260, 38, 212, 26); Field(name); name.BorderStyle = BorderStyle.FixedSingle; name.MaxLength = 30;
-            name.TextChanged += delegate { if (!loading) Rename(name.Text); };
-            name.Leave += delegate { if (Cur != null) name.Text = Cur.Name; };
-            Lbl(pgProfiles, "Tecla (haz clic y púlsala)", 492, 16, 220, true);
-            key = Add(pgProfiles, new HotkeyBox(), 492, 38, 220, 26); Field(key); key.BorderStyle = BorderStyle.FixedSingle;
-            key.Enter += delegate { hot.Clear(); }; key.Leave += delegate { RegisterKeys(); };
-            key.HotkeyChanged += delegate { SetKey(); };
-            hotWarn = Lbl(pgProfiles, "", 260, 70, 452, false); hotWarn.ForeColor = Theme.Warn;
-
-            string[] t = { "Brillo", "Contraste", "Gamma" }; int[] lo = { -100, -100, 50 }, hi = { 100, 99, 400 };
+            string[] names = { "Perfiles", "Juegos", "Configuración" }; int[] x = { 466, 554, 634 }, w = { 86, 78, 118 };
+            pages = new Panel[3]; tabs = new TabButton[3];
             for (int i = 0; i < 3; i++)
             {
-                int k = i, y = 98 + i * 46;
-                Lbl(pgProfiles, t[i], 260, y + 4, 76, false);
-                var b = bars[i] = Add(pgProfiles, new Slider(), 336, y, 290, 34);
-                b.Minimum = lo[i]; b.Maximum = hi[i]; b.Neutral = i == 2 ? 100 : 0; b.AccessibleName = t[i];
-                b.LargeChange = i == 2 ? 10 : 5;
-                var n = nums[i] = Add(pgProfiles, new Num(), 636, y + 1, 76, 26); Field(n); n.AccessibleName = t[i];
-                if (i == 2) { n.DecimalPlaces = 2; n.Increment = 0.05m; n.Minimum = 0.5m; n.Maximum = 4m; }
-                else { n.Minimum = lo[i]; n.Maximum = hi[i]; }
-                b.ValueChanged += delegate { if (!loading) { loading = true; nums[k].Value = k == 2 ? b.Value / 100m : b.Value; loading = false; Edited(); } };
-                n.ValueChanged += delegate { if (!loading) { loading = true; bars[k].Value = (int)(k == 2 ? n.Value * 100 : n.Value); loading = false; Edited(); } };
+                int k = i;
+                tabs[i] = Add(head, new TabButton(), x[i], 38, w[i], 38); tabs[i].Text = L.T(names[i]); tabs[i].Click += delegate { ShowTab(k); };
+                pages[i] = Add(this, new Panel(), 16, 116, 728, 500); pages[i].BackColor = Theme.Panel;
             }
-            curve = Add(pgProfiles, new CurveView(), 260, 242, 182, 182); curve.BackColor = Theme.Back;
-            live = Add(pgProfiles, new Check(), 462, 242, 250, 44); live.Text = "Ver los cambios en pantalla mientras ajusto";
-            live.CheckedChanged += delegate { if (!loading) { cfg.LivePreview = live.Checked; SaveSoon(); } };
-            Btn(pgProfiles, "Aplicar este perfil", 462, 354, 250, true).Click += delegate { if (Cur != null) engine.Apply(Cur); };
-            Btn(pgProfiles, "Quitar color", 462, 392, 250, false).Click += delegate { engine.Reset(); };
-
-            // Configuracion
-            Lbl(pgConfig, "Monitor al que se aplica el color", 20, 14, 400, false).Font = Theme.Head;
-            monitor = Cmb(pgConfig, 20, 38, 400);
-            monitor.SelectedIndexChanged += delegate { PickMonitor(); };
-            hdrText = Lbl(pgConfig, "", 450, 14, 260, false);
-            hdrBtn = Btn(pgConfig, "", 450, 36, 200, false);
-            hdrBtn.Click += delegate { engine.ToggleHdr(); };
-
-            Lbl(pgConfig, "Juego (nombre del proceso)", 20, 84, 300, false).Font = Theme.Head;
-            process = Add(pgConfig, new TextBox(), 20, 108, 250, 26); Field(process); process.BorderStyle = BorderStyle.FixedSingle;
-            process.TextChanged += delegate { if (!loading) { cfg.AutoProcess = process.Text; SaveSoon(); } };
-            hdrGame = Add(pgConfig, new Check(), 20, 144, 690, 26); hdrGame.Text = "Desactivar el HDR al entrar en el juego";
-            hdrGame.CheckedChanged += delegate { hdrBack.Enabled = hdrGame.Checked; if (!loading) { cfg.HdrOffInGame = hdrGame.Checked; SaveSoon(); } };
-            hdrBack = Add(pgConfig, new Check(), 42, 172, 668, 26); hdrBack.Text = "Volver a activarlo al salir, si estaba activado";
-            hdrBack.CheckedChanged += delegate { if (!loading) { cfg.HdrRestoreAfter = hdrBack.Checked; SaveSoon(); } };
-
-            Lbl(pgConfig, "Activación del color", 20, 210, 400, false).Font = Theme.Head;
-            manual = Add(pgConfig, new Radio(), 20, 232, 680, 26); manual.Text = "Manual: solo cuando pulso una tecla";
-            auto = Add(pgConfig, new Radio(), 20, 260, 470, 26); auto.Text = "Automática: al entrar en el juego, y se quita al salir. Perfil:";
-            autoProfile = Cmb(pgConfig, 500, 260, 200);
-            auto.CheckedChanged += delegate { autoProfile.Enabled = auto.Checked; if (!loading) { cfg.Auto = auto.Checked; SaveSoon(); } };
-            autoProfile.SelectedIndexChanged += delegate { if (!loading && autoProfile.SelectedItem != null) { cfg.AutoProfile = autoProfile.SelectedItem.ToString(); SaveSoon(); } };
-
-            Lbl(pgConfig, "General", 20, 300, 400, false).Font = Theme.Head;
-            keep = Add(pgConfig, new Check(), 20, 322, 690, 26); keep.Text = "Volver a aplicar el perfil si el juego o Windows lo quitan";
-            keep.CheckedChanged += delegate { if (!loading) { cfg.KeepApplied = keep.Checked; SaveSoon(); } };
-            startup = Add(pgConfig, new Check(), 20, 350, 690, 26); startup.Text = "Iniciar con Windows (minimizado junto al reloj)";
-            startup.CheckedChanged += delegate { if (!loading) SetStartup(startup.Checked); };
-            showNotice = Add(pgConfig, new Check(), 20, 378, 470, 26); showNotice.Text = "Mostrar un aviso en pantalla al cambiar de perfil o de HDR";
-            noticePlace = Cmb(pgConfig, 500, 378, 200); noticePlace.AccessibleName = "Posición del aviso"; noticePlace.Items.AddRange(Notice.Places);
-            showNotice.CheckedChanged += delegate { noticePlace.Enabled = showNotice.Checked; if (!loading) { cfg.ShowNotice = showNotice.Checked; SaveSoon(); Sample(); } };
-            noticePlace.SelectedIndexChanged += delegate { if (!loading) { cfg.NoticePlace = noticePlace.SelectedIndex; SaveSoon(); Sample(); } };
-            var info = Lbl(pgConfig, "Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir.", 20, 412, 690, true);
-            ShowTab(true);
+            status = Lbl(this, "", 18, 634, 724, false); status.AutoEllipsis = true;
+            BuildProfiles(pages[0]); BuildGames(pages[1]); BuildSettings(pages[2]);
+            ShowTab(page);
             ResumeLayout(false); PerformAutoScale();
-            list.ItemHeight = list.Font.Height * 2 + 10;
+            list.ItemHeight = games.ItemHeight = list.Font.Height * 2 + 10;
         }
 
-        static ComboBox Cmb(Control p, int x, int y, int w) { return Add(p, new Combo(), x, y, w, 28); }
-
-        public void ShowTab(bool prof)
+        void BuildProfiles(Control p)
         {
-            pgProfiles.Visible = prof; pgConfig.Visible = !prof;
-            tabProfiles.On = prof; tabConfig.On = !prof;
+            list = Lst(p, 384);
+            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); };
+            list.DoubleClick += delegate { ShowNow(); };
+            Btn(p, L.T("Nuevo"), 16, 412, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
+            Btn(p, L.T("Duplicar"), 130, 412, 106, false).Click += delegate
+            { if (Cur != null) { var c = Cur.Clone(); c.Key = c.Mods = 0; AddProfile(c); } };
+            Btn(p, L.T("Eliminar"), 16, 452, 220, false).Click += delegate { DeleteProfile(); };
+
+            Lbl(p, L.T("Nombre"), 260, 16, 200, true);
+            name = Txt(p, 260, 38, 212); name.MaxLength = 30;
+            name.TextChanged += delegate { if (!loading) Rename(name.Text); };
+            name.Leave += delegate { if (Cur != null) name.Text = Cur.Name; };
+            Lbl(p, L.T("Tecla (haz clic y púlsala)"), 492, 16, 220, true);
+            key = Add(p, new HotkeyBox(), 492, 38, 220, 26); Field(key); key.BorderStyle = BorderStyle.FixedSingle;
+            key.Enter += delegate { hot.Clear(); }; key.Leave += delegate { RegisterKeys(); };
+            key.HotkeyChanged += delegate { SetKey(); };
+            Lbl(p, L.T("Monitor"), 260, 74, 200, true);
+            profileMonitor = Cmb(p, 260, 96, 212); profileMonitor.DropDownWidth = 300; profileMonitor.SelectedIndexChanged += delegate { PickProfileMonitor(); };
+            hotWarn = Lbl(p, "", 492, 76, 222, false); hotWarn.Height = 52; hotWarn.ForeColor = Theme.Warn;
+
+            bars = new Slider[5]; nums = new NumericUpDown[5];
+            for (int i = 0; i < 5; i++)
+            {
+                int k = i, y = 138 + i * 39;
+                Lbl(p, L.T(Sliders[i]), 260, y + 7, 84, false);
+                var b = bars[i] = Add(p, new Slider(), 340, y, 286, 34);
+                b.Minimum = Lo[i]; b.Maximum = Hi[i]; b.Neutral = Mid[i]; b.AccessibleName = L.T(Sliders[i]); b.LargeChange = i == GammaRow ? 10 : 5;
+                var n = nums[i] = Add(p, new Num(), 636, y + 4, 76, 26); Field(n); n.AccessibleName = L.T(Sliders[i]);
+                if (i == GammaRow) { n.DecimalPlaces = 2; n.Increment = 0.05m; n.Minimum = 0.5m; n.Maximum = 4m; }
+                else { n.Minimum = Lo[i]; n.Maximum = Hi[i]; }
+                b.ValueChanged += delegate { if (!loading) { loading = true; nums[k].Value = k == GammaRow ? b.Value / 100m : b.Value; loading = false; Edited(); } };
+                n.ValueChanged += delegate { if (!loading) { loading = true; bars[k].Value = (int)(k == GammaRow ? n.Value * 100 : n.Value); loading = false; Edited(); } };
+            }
+            bars[VibranceRow].Enabled = nums[VibranceRow].Enabled = Vibrance.Available;
+            curve = Add(p, new CurveView(), 260, 344, 140, 140); curve.BackColor = Theme.Back;
+            live = Chk(p, L.T("Ver los cambios en pantalla mientras ajusto"), 422, 340, 296);
+            live.CheckedChanged += delegate { if (!loading) { cfg.LivePreview = live.Checked; SaveSoon(); } };
+            saveBtn = Btn(p, L.T("Guardar cambios"), 422, 372, 128, true); saveBtn.Click += delegate { SaveDraft(); };
+            saveNewBtn = Btn(p, L.T("Guardar como nuevo"), 556, 372, 156, false); saveNewBtn.Click += delegate { SaveDraftAsNew(); };
+            discardBtn = Btn(p, L.T("Descartar cambios"), 422, 412, 290, false); discardBtn.Click += delegate { DiscardDraft(); };
+            Btn(p, L.T("Poner en pantalla"), 422, 452, 141, false).Click += delegate { ShowNow(); };
+            Btn(p, L.T("Quitar color"), 571, 452, 141, false).Click += delegate { engine.Reset(); };
+        }
+
+        void BuildGames(Control p)
+        {
+            games = Lst(p, 384); games.DrawItem += DrawGame; games.SelectedIndexChanged += delegate { LoadGame(); };
+            var add = Btn(p, L.T("Añadir juego"), 16, 412, 220, false); add.Click += delegate { PickProgram(add, AddGame); };
+            Btn(p, L.T("Eliminar"), 16, 452, 220, false).Click += delegate { DeleteGame(); };
+            gameEmpty = Lbl(p, L.T("Todavía no hay juegos. Pulsa \"Añadir juego\" con el juego abierto."), 260, 16, 452, true); gameEmpty.Height = 44;
+
+            var g = gameEdit = Add(p, new Panel(), 250, 0, 478, 500);
+            Lbl(g, L.T("Nombre"), 10, 16, 300, true);
+            gameName = Txt(g, 10, 38, 452); gameName.MaxLength = 60;
+            gameName.TextChanged += delegate { if (!loading && CurGame != null) { CurGame.Name = gameName.Text.Trim(); games.Invalidate(); SaveSoon(); } };
+            Lbl(g, L.T("Nombre del proceso"), 10, 78, 300, true);
+            gameProcess = Txt(g, 10, 100, 324);
+            gameProcess.TextChanged += delegate { if (!loading && CurGame != null) { CurGame.Process = gameProcess.Text.Trim(); games.Invalidate(); SaveSoon(); } };
+            var change = Btn(g, L.T("Cambiar…"), 346, 97, 116, false);
+            change.Click += delegate { PickProgram(change, (title, process) => { gameProcess.Text = process; }); };
+            Lbl(g, L.T("Perfil al entrar en el juego (se quita al salir)"), 10, 144, 452, true);
+            gameProfile = Cmb(g, 10, 166, 452);
+            gameProfile.SelectedIndexChanged += delegate
+            { if (!loading && CurGame != null) { CurGame.Profile = gameProfile.SelectedIndex <= 0 ? "" : gameProfile.SelectedItem.ToString(); engine.Restart(CurGame); SaveSoon(); } };
+            gameHdr = Chk(g, L.T("Desactivar el HDR al entrar en el juego"), 10, 214, 452);
+            gameHdr.CheckedChanged += delegate
+            { gameHdrBack.Enabled = gameHdr.Checked; if (!loading && CurGame != null) { CurGame.HdrOff = gameHdr.Checked; engine.Restart(CurGame); SaveSoon(); } };
+            gameHdrBack = Chk(g, L.T("Volver a activarlo al salir, si estaba activado"), 32, 242, 430);
+            gameHdrBack.CheckedChanged += delegate { if (!loading && CurGame != null) { CurGame.HdrRestore = gameHdrBack.Checked; SaveSoon(); } };
+            Lbl(g, L.T("El HDR se cambia en el monitor del perfil elegido. Si no hay perfil, en el predeterminado."), 10, 278, 452, true).Height = 44;
+        }
+
+        void BuildSettings(Control p)
+        {
+            Title(p, L.T("Monitor predeterminado"), 20, 18, 400);
+            monitor = Cmb(p, 20, 44, 400); monitor.SelectedIndexChanged += delegate { PickMonitor(); };
+            hdrText = Lbl(p, "", 450, 18, 260, false);
+            hdrBtn = Btn(p, "", 450, 42, 250, false); hdrBtn.Click += delegate { engine.ToggleHdr(); };
+
+            Title(p, L.T("Idioma"), 20, 98, 400);
+            language = Cmb(p, 20, 124, 200); language.Items.AddRange(new object[] { "Español", "English" });
+            language.SelectedIndexChanged += delegate
+            { if (!loading) { cfg.Language = language.SelectedIndex == 1 ? "en" : "es"; SaveSoon(); BeginInvoke((Action)Rebuild); } };
+
+            Title(p, L.T("General"), 20, 178, 400);
+            keep = Chk(p, L.T("Volver a aplicar el perfil si el juego o Windows lo quitan"), 20, 204, 690);
+            keep.CheckedChanged += delegate { if (!loading) { cfg.KeepApplied = keep.Checked; SaveSoon(); } };
+            startup = Chk(p, L.T("Iniciar con Windows (minimizado junto al reloj)"), 20, 234, 690);
+            startup.CheckedChanged += delegate { if (!loading) SetStartup(startup.Checked); };
+            showNotice = Chk(p, L.T("Mostrar un aviso en pantalla al cambiar de perfil o de HDR"), 20, 264, 470);
+            noticePlace = Cmb(p, 500, 263, 200); noticePlace.AccessibleName = L.T("Posición del aviso");
+            foreach (var s in Notice.Places) noticePlace.Items.Add(L.T(s));
+            showNotice.CheckedChanged += delegate { noticePlace.Enabled = showNotice.Checked; if (!loading) { cfg.ShowNotice = showNotice.Checked; SaveSoon(); Sample(); } };
+            noticePlace.SelectedIndexChanged += delegate { if (!loading) { cfg.NoticePlace = noticePlace.SelectedIndex; SaveSoon(); Sample(); } };
+            Lbl(p, L.T("Al cerrar la ventana, la app sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono > Salir."), 20, 310, 690, true);
+        }
+
+        // Cambio de idioma: se vuelve a construir la ventana; lo aplicado en pantalla no se toca
+        void Rebuild()
+        {
+            L.Language = cfg.Language;
+            int p = list.SelectedIndex, g = games.SelectedIndex;
+            var old = new List<Control>(); foreach (Control c in Controls) old.Add(c);
+            Build(); foreach (var c in old) c.Dispose();
+            FillAll(p, g); RegisterKeys();
+        }
+
+        public void ShowTab(int n)
+        {
+            page = n;
+            for (int i = 0; i < 3; i++) { pages[i].Visible = i == n; tabs[i].On = i == n; }
+        }
+
+        void FillAll(int profile, int game)
+        {
+            FillMonitors(); FillGameProfiles(); FillList(profile); FillGames(game);
+            loading = true;
+            keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview; language.SelectedIndex = cfg.Language == "en" ? 1 : 0;
+            showNotice.Checked = noticePlace.Enabled = cfg.ShowNotice;
+            noticePlace.SelectedIndex = Math.Max(0, Math.Min(Notice.Places.Length - 1, cfg.NoticePlace));
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) startup.Checked = k != null && k.GetValue("NoBlackZone") != null;
+            loading = false;
+            BuildTray(); RefreshStatus();
         }
 
         // ---------- perfiles ----------
         Profile Cur { get { return list.SelectedIndex >= 0 && list.SelectedIndex < cfg.Profiles.Count ? cfg.Profiles[list.SelectedIndex] : null; } }
 
+        // Fila de dos lineas, comun a perfiles y juegos
+        void DrawRow(DrawItemEventArgs e, string title, string sub, string tag)
+        {
+            bool sel = (e.State & DrawItemState.Selected) != 0; var r = e.Bounds; int half = r.Height / 2;
+            using (var b = new SolidBrush(sel ? Theme.Line : Theme.Field)) e.Graphics.FillRectangle(b, r);
+            if (sel) using (var b = new SolidBrush(Theme.Accent)) e.Graphics.FillRectangle(b, r.X, r.Y, 4, r.Height);
+            var f = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            int w = tag == null ? 0 : TextRenderer.MeasureText(tag, Font).Width + 4;
+            TextRenderer.DrawText(e.Graphics, title, Font, new Rectangle(r.X + 12, r.Y + 4, r.Width - 16 - w, half), sel ? Theme.Accent : Theme.Text, f);
+            if (tag != null) TextRenderer.DrawText(e.Graphics, tag, Font, new Rectangle(r.X, r.Y + 4, r.Width - 8, half), Theme.Accent, f | TextFormatFlags.Right);
+            TextRenderer.DrawText(e.Graphics, sub, Font, new Rectangle(r.X + 12, r.Y + half, r.Width - 16, half), Theme.Dim, f);
+        }
+
         void DrawProfile(object s, DrawItemEventArgs e)
         {
             if (e.Index < 0 || e.Index >= cfg.Profiles.Count) return;
-            var p = cfg.Profiles[e.Index]; bool sel = (e.State & DrawItemState.Selected) != 0;
-            using (var b = new SolidBrush(sel ? Theme.Line : Theme.Field)) e.Graphics.FillRectangle(b, e.Bounds);
-            if (sel) using (var b = new SolidBrush(Theme.Accent)) e.Graphics.FillRectangle(b, e.Bounds.X, e.Bounds.Y, 4, e.Bounds.Height);
-            int half = e.Bounds.Height / 2;
-            var f = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-            bool act = p == engine.Active; int tag = act ? 62 : 0;
-            TextRenderer.DrawText(e.Graphics, p.Name, Font, new Rectangle(e.Bounds.X + 12, e.Bounds.Y + 4, e.Bounds.Width - 16 - tag, half), sel ? Theme.Accent : Theme.Text, f);
-            if (act) TextRenderer.DrawText(e.Graphics, "Activo", Font, new Rectangle(e.Bounds.X, e.Bounds.Y + 4, e.Bounds.Width - 8, half), Theme.Accent, f | TextFormatFlags.Right);
-            TextRenderer.DrawText(e.Graphics, HotkeyBox.Describe(p.Mods, p.Key), Font, new Rectangle(e.Bounds.X + 12, e.Bounds.Y + half, e.Bounds.Width - 16, half), Theme.Dim, f);
+            var p = cfg.Profiles[e.Index]; string sub = HotkeyBox.Describe(p.Mods, p.Key);
+            if (p.Monitor == "*") sub += " · " + L.T("Todos los monitores"); else if (p.Monitor != "") sub += " · " + p.MonitorName;
+            DrawRow(e, p.Name, sub, drafts.ContainsKey(p) ? L.T("Sin guardar") : engine.IsActive(p) ? L.T("Activo") : null);
         }
 
         void FillList(int sel)
         {
             list.Items.Clear();
             foreach (var p in cfg.Profiles) list.Items.Add(p);
-            list.SelectedIndex = Math.Min(sel, cfg.Profiles.Count - 1);
+            list.SelectedIndex = Math.Max(0, Math.Min(sel, cfg.Profiles.Count - 1));
         }
 
         void LoadProfile()
@@ -1037,20 +1415,69 @@ namespace NoBlackZone
             var p = Cur; if (p == null) return;
             loading = true;
             name.Text = p.Name; key.SetHotkey(p.Mods, p.Key);
-            bars[0].Value = p.Brightness; nums[0].Value = p.Brightness;
-            bars[1].Value = p.Contrast; nums[1].Value = p.Contrast;
-            bars[2].Value = (int)Math.Round(p.Gamma * 100); nums[2].Value = bars[2].Value / 100m;
+            var q = Draft(p);
+            int[] v = { q.Shadows, q.Brightness, q.Contrast, (int)Math.Round(q.Gamma * 100), q.Vibrance };
+            for (int i = 0; i < 5; i++) { bars[i].Value = v[i]; nums[i].Value = i == GammaRow ? v[i] / 100m : v[i]; }
+            FillMonitorCombo(profileMonitor, p.Monitor, p.MonitorName, true);
             loading = false;
-            curve.P = p; curve.Invalidate();
+            ShowDraft();
+        }
+
+        // ---------- cambios sin guardar ----------
+        // Las barras nunca tocan el perfil: crean un borrador que se guarda solo con los botones.
+        Profile Draft(Profile p) { Profile d; return drafts.TryGetValue(p, out d) ? d : p; }
+
+        void ShowDraft()
+        {
+            var p = Cur; if (p == null) return; bool dirty = drafts.ContainsKey(p);
+            saveBtn.Enabled = saveNewBtn.Enabled = discardBtn.Enabled = dirty;
+            saveBtn.BackColor = dirty ? Theme.Accent : Theme.Field;
+            curve.P = Draft(p); curve.Invalidate(); list.Invalidate();
         }
 
         void Edited()
         {
             var p = Cur; if (p == null) return;
-            p.Brightness = bars[0].Value; p.Contrast = bars[1].Value; p.Gamma = bars[2].Value / 100.0;
-            curve.Invalidate();
-            if (cfg.LivePreview || engine.Active == p) engine.Apply(p);
-            SaveSoon();
+            var d = p.Clone(); d.Base = p;
+            d.Shadows = bars[0].Value; d.Brightness = bars[1].Value; d.Contrast = bars[2].Value; d.Gamma = bars[GammaRow].Value / 100.0; d.Vibrance = bars[VibranceRow].Value;
+            if (d.SameColor(p)) drafts.Remove(p); else drafts[p] = d;
+            ShowDraft();
+            if (cfg.LivePreview) ShowNow();
+        }
+
+        // Pone en pantalla lo que marcan las barras, este guardado o no
+        void ShowNow() { if (Cur != null) engine.Apply(Draft(Cur)); }
+
+        void SaveDraft()
+        {
+            var p = Cur; if (p == null || !drafts.ContainsKey(p)) return;
+            p.CopyColor(drafts[p]); drafts.Remove(p);
+            if (engine.IsActive(p)) engine.Apply(p);
+            ShowDraft(); SaveSoon();
+        }
+
+        void SaveDraftAsNew()
+        {
+            var p = Cur; if (p == null || !drafts.ContainsKey(p)) return;
+            var n = drafts[p].Clone(); n.Base = null; n.Name = p.Name; n.Monitor = p.Monitor; n.MonitorName = p.MonitorName; n.Key = n.Mods = 0;
+            var shown = engine.Shown(p); drafts.Remove(p);
+            AddProfile(n);
+            if (shown != null && shown != p) engine.Apply(n);   // se estaba viendo el borrador: sigue en pantalla con su nuevo nombre
+        }
+
+        void DiscardDraft()
+        {
+            var p = Cur; if (p == null) return;
+            var shown = engine.Shown(p); drafts.Remove(p); LoadProfile();
+            if (shown != null && shown != p) engine.Apply(p);
+        }
+
+        void PickProfileMonitor()
+        {
+            var p = Cur; var m = profileMonitor.SelectedItem as MonitorItem; if (loading || p == null || m == null) return;
+            p.Monitor = m.Spec; p.MonitorName = m.Name;
+            var shown = engine.Shown(p); if (shown != null) engine.Apply(shown);
+            list.Invalidate(); SaveSoon();
         }
 
         string Unique(string n, Profile self)
@@ -1063,8 +1490,8 @@ namespace NoBlackZone
         void Rename(string n)
         {
             var p = Cur; n = n.Trim(); if (p == null || n.Length == 0) return;
-            bool wasAuto = cfg.AutoProfile == p.Name;
-            p.Name = Unique(n, p); if (wasAuto) cfg.AutoProfile = p.Name;
+            string before = p.Name; p.Name = Unique(n, p);
+            foreach (var g in cfg.Games) if (g.Profile == before) g.Profile = p.Name;
             list.Invalidate(); ProfilesChanged();
         }
 
@@ -1077,15 +1504,15 @@ namespace NoBlackZone
         void DeleteProfile()
         {
             var p = Cur; if (p == null) return;
-            if (cfg.Profiles.Count == 1) { MessageBox.Show(this, "Tiene que quedar al menos un perfil.", Text); return; }
-            if (MessageBox.Show(this, "¿Eliminar el perfil \"" + p.Name + "\"?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            int i = list.SelectedIndex; cfg.Profiles.Remove(p);
-            if (engine.Active == p) engine.Reset();
-            if (cfg.AutoProfile == p.Name) cfg.AutoProfile = cfg.Profiles[0].Name;
+            if (cfg.Profiles.Count == 1) { MessageBox.Show(this, L.T("Tiene que quedar al menos un perfil."), Text); return; }
+            if (MessageBox.Show(this, L.T("¿Eliminar el perfil \"{0}\"?", p.Name), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            int i = list.SelectedIndex; cfg.Profiles.Remove(p); drafts.Remove(p);
+            if (engine.IsActive(p)) engine.Remove(p);
+            foreach (var g in cfg.Games) if (g.Profile == p.Name) g.Profile = "";
             FillList(i); ProfilesChanged(); RegisterKeys();
         }
 
-        void ProfilesChanged() { FillAutoProfiles(); BuildTray(); SaveSoon(); }
+        void ProfilesChanged() { FillGameProfiles(); BuildTray(); SaveSoon(); }
 
         void SetKey()
         {
@@ -1093,7 +1520,7 @@ namespace NoBlackZone
             var other = cfg.Profiles.Find(x => x != p && key.KeyCode2 != 0 && x.Key == key.KeyCode2 && x.Mods == key.Mods);
             if (other != null)
             {
-                hotWarn.Text = "Esa tecla ya la usa el perfil " + other.Name + ".";
+                hotWarn.Text = L.T("Esa tecla ya la usa el perfil {0}.", other.Name);
                 key.SetHotkey(p.Mods, p.Key); return;
             }
             p.Mods = key.Mods; p.Key = key.KeyCode2;
@@ -1102,69 +1529,125 @@ namespace NoBlackZone
 
         void RegisterKeys()
         {
-            var bad = hot.Register(cfg.Profiles);
-            hotWarn.Text = bad.Count == 0 ? "" : "Teclas ocupadas por otro programa: " + string.Join(", ", bad.ToArray()); keysPending = bad.Count > 0;
+            var bad = hot.Register(cfg.Profiles); keysPending = bad.Count > 0;
+            hotWarn.Text = keysPending ? L.T("Teclas ocupadas por otro programa: {0}", string.Join(", ", bad.ToArray())) : "";
         }
 
-        // ---------- configuracion ----------
-        void FillConfig()
+        // ---------- juegos ----------
+        Game CurGame { get { return games.SelectedIndex >= 0 && games.SelectedIndex < cfg.Games.Count ? cfg.Games[games.SelectedIndex] : null; } }
+
+        void DrawGame(object s, DrawItemEventArgs e)
         {
-            FillMonitors(); FillAutoProfiles();
+            if (e.Index < 0 || e.Index >= cfg.Games.Count) return;
+            var g = cfg.Games[e.Index];
+            DrawRow(e, g.Name.Length > 0 ? g.Name : g.Process, g.Process, null);
+        }
+
+        void FillGames(int sel)
+        {
+            games.Items.Clear();
+            foreach (var g in cfg.Games) games.Items.Add(g);
+            if (cfg.Games.Count > 0) games.SelectedIndex = Math.Max(0, Math.Min(sel, cfg.Games.Count - 1));
+            LoadGame();
+        }
+
+        void LoadGame()
+        {
+            var g = CurGame; gameEdit.Visible = g != null; gameEmpty.Visible = g == null; if (g == null) return;
             loading = true;
-            manual.Checked = !cfg.Auto; auto.Checked = cfg.Auto; process.Text = cfg.AutoProcess;
-            autoProfile.Enabled = cfg.Auto; hdrGame.Checked = cfg.HdrOffInGame; hdrBack.Checked = cfg.HdrRestoreAfter; hdrBack.Enabled = cfg.HdrOffInGame;
-            showNotice.Checked = noticePlace.Enabled = cfg.ShowNotice;
-            noticePlace.SelectedIndex = Math.Max(0, Math.Min(Notice.Places.Length - 1, cfg.NoticePlace));
-            keep.Checked = cfg.KeepApplied; live.Checked = cfg.LivePreview;
-            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) startup.Checked = k != null && k.GetValue("NoBlackZone") != null;
+            gameName.Text = g.Name; gameProcess.Text = g.Process; gameHdr.Checked = g.HdrOff; gameHdrBack.Checked = g.HdrRestore; gameHdrBack.Enabled = g.HdrOff;
+            gameProfile.SelectedIndex = Math.Max(0, string.IsNullOrEmpty(g.Profile) ? 0 : gameProfile.Items.IndexOf(g.Profile));
             loading = false;
         }
 
-        void RefreshHdr()
+        void FillGameProfiles()
         {
-            var h = engine.HdrState();
-            string t = h == null ? "HDR: no disponible" : h == true ? "HDR: activado" : "HDR: desactivado";
-            if (hdrText.Text == t) return;
-            hdrText.Text = t; hdrBtn.Enabled = h != null; hdrBtn.Text = h == false ? "Activar HDR" : "Desactivar HDR";
+            bool old = loading; loading = true;
+            gameProfile.Items.Clear(); gameProfile.Items.Add(L.T("Ninguno: uso las teclas"));
+            foreach (var p in cfg.Profiles) gameProfile.Items.Add(p.Name);
+            loading = old; LoadGame();
+        }
+
+        public void AddGame(string title, string process)
+        {
+            int i = cfg.Games.FindIndex(g => string.Equals(g.Process, process, StringComparison.OrdinalIgnoreCase));
+            if (i < 0) { cfg.Games.Add(new Game { Name = title, Process = process }); i = cfg.Games.Count - 1; SaveSoon(); }
+            FillGames(i);
+        }
+
+        void DeleteGame()
+        {
+            var g = CurGame; if (g == null) return;
+            if (MessageBox.Show(this, L.T("¿Quitar \"{0}\" de la lista?", g.Name), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            int i = games.SelectedIndex; cfg.Games.Remove(g); FillGames(i); SaveSoon();
+        }
+
+        // Programas con ventana. Solo se lee la lista de ventanas y procesos; no se abre ninguno.
+        static List<string> OpenPrograms()
+        {
+            var pids = new HashSet<int>(); int own = Process.GetCurrentProcess().Id;
+            EnumWindows((h, l) =>
+            {
+                uint pid; if (IsWindowVisible(h) && GetWindowTextLength(h) > 0) { GetWindowThreadProcessId(h, out pid); pids.Add((int)pid); }
+                return true;
+            }, IntPtr.Zero);
+            var r = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in Process.GetProcesses()) { if (pids.Contains(p.Id) && p.Id != own) r.Add(p.ProcessName); p.Dispose(); }
+            return new List<string>(r);
+        }
+
+        void PickProgram(Control under, Action<string, string> done)
+        {
+            var m = DarkMenu();
+            m.Items.Add(L.T("Elegir .exe…"), null, delegate
+            {
+                using (var d = new OpenFileDialog { Filter = L.T("Programas") + " (*.exe)|*.exe" })
+                    if (d.ShowDialog(this) == DialogResult.OK) { string n = Path.GetFileNameWithoutExtension(d.FileName); done(n, n); }
+            });
+            m.Items.Add(new ToolStripSeparator());
+            foreach (var n in OpenPrograms()) { string q = n; m.Items.Add(n.Replace("&", "&&"), null, delegate { done(q, q); }); }
+            m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
+            m.Show(under, new Point(0, under.Height));
+        }
+
+        // ---------- monitores y configuracion ----------
+        void FillMonitorCombo(Combo c, string spec, string savedName, bool withDefault)
+        {
+            c.Items.Clear(); var all = Display.List(); int sel = -1;
+            Action<string, string, string> add = (s, n, t) => { c.Items.Add(new MonitorItem { Spec = s, Name = n, Text = t }); };
+            if (withDefault) { add("", "", L.T("Predeterminado")); if (string.IsNullOrEmpty(spec)) sel = 0; }
+            var now = string.IsNullOrEmpty(spec) || spec == "*" ? new List<MonitorInfo>() : Display.Resolve(spec, all);
+            foreach (var m in all)
+            {
+                add(m.Id, m.Name, m.Name + (m.Primary ? "  (" + L.T("principal") + ")" : ""));
+                if (now.Contains(m)) sel = c.Items.Count - 1;
+            }
+            add("*", "*", L.T("Todos los monitores")); if (spec == "*") sel = c.Items.Count - 1;
+            if (sel < 0) { add(spec, savedName, savedName + " (" + L.T("no conectado") + ")"); sel = c.Items.Count - 1; }
+            c.SelectedIndex = sel;
         }
 
         void FillMonitors()
         {
             loading = true;
-            monitor.Items.Clear();
-            var all = Display.List();
-            foreach (var m in all) monitor.Items.Add(m);
-            monitor.Items.Add("Todos los monitores");
-            if (cfg.Monitor == "*") monitor.SelectedIndex = all.Count;
-            else
-            {
-                var r = Display.Resolve(cfg.Monitor, all);
-                if (r.Count > 0) monitor.SelectedItem = r[0];
-                else monitor.SelectedIndex = monitor.Items.Add(cfg.MonitorName + " (no conectado)");
-            }
+            FillMonitorCombo(monitor, cfg.Monitor, cfg.MonitorName, false);
+            if (Cur != null) FillMonitorCombo(profileMonitor, Cur.Monitor, Cur.MonitorName, true);
             loading = false; RefreshHdr();
         }
 
         void PickMonitor()
         {
-            if (loading) return;
-            var m = monitor.SelectedItem as MonitorInfo;
-            if (m != null) { cfg.Monitor = m.Id; cfg.MonitorName = m.Name; }
-            else if (monitor.SelectedItem.ToString() == "Todos los monitores") { cfg.Monitor = "*"; cfg.MonitorName = "Todos"; }
-            else return;
-            RefreshHdr();
-            if (engine.Active != null) engine.Apply(engine.Active);
-            SaveSoon();
+            var m = monitor.SelectedItem as MonitorItem; if (loading || m == null) return;
+            cfg.Monitor = m.Spec; cfg.MonitorName = m.Name;
+            RefreshHdr(); engine.DefaultMonitorChanged(); SaveSoon();
         }
 
-        void FillAutoProfiles()
+        void RefreshHdr()
         {
-            bool old = loading; loading = true;
-            autoProfile.Items.Clear();
-            foreach (var p in cfg.Profiles) autoProfile.Items.Add(p.Name);
-            int i = autoProfile.Items.IndexOf(cfg.AutoProfile);
-            autoProfile.SelectedIndex = i < 0 ? 0 : i; cfg.AutoProfile = autoProfile.SelectedItem.ToString();
-            loading = old;
+            var h = engine.HdrState();
+            string t = h == null ? L.T("HDR: no disponible") : h == true ? L.T("HDR: activado") : L.T("HDR: desactivado");
+            if (hdrText.Text == t) return;
+            hdrText.Text = t; hdrBtn.Enabled = h != null; hdrBtn.Text = h == false ? L.T("Activar HDR") : L.T("Desactivar HDR");
         }
 
         void SetStartup(bool on)
@@ -1174,50 +1657,57 @@ namespace NoBlackZone
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                     if (on) k.SetValue("NoBlackZone", "\"" + Application.ExecutablePath + "\" --bandeja"); else k.DeleteValue("NoBlackZone", false);
             }
-            catch (Exception ex) { MessageBox.Show(this, "No se ha podido cambiar el inicio con Windows: " + ex.Message, Text); }
+            catch (Exception ex) { MessageBox.Show(this, L.T("No se ha podido cambiar el inicio con Windows: {0}", ex.Message), Text); }
         }
 
         // ---------- aviso en pantalla ----------
         void ApplyAndSay(Profile p)
         {
             bool ok = engine.Apply(p);
-            Say(ok ? p.Name : "No se ha podido aplicar " + p.Name, ok ? "Perfil aplicado" : "Abre la app para ver el motivo", false);
+            Say(ok ? p.Name : L.T("No se ha podido aplicar {0}", p.Name), ok ? L.T("Perfil aplicado") : L.T("Abre la app para ver el motivo"), false, engine.Spec(p));
         }
 
-        void Say(string title, string sub, bool afterHdr)
+        void Say(string title, string sub, bool afterHdr, string spec)
         {
-            if (cfg.ShowNotice) notice.Say(title, sub, NoticeArea, cfg.NoticePlace, afterHdr);
+            if (cfg.ShowNotice) notice.Say(title, sub, () => NoticeArea(spec), cfg.NoticePlace, afterHdr);
         }
 
-        void Sample() { Say("Aviso de ejemplo", "Así se verá en el juego", false); }
+        void Sample() { Say(L.T("Aviso de ejemplo"), L.T("Así se verá en el juego"), false, cfg.Monitor); }
 
-        // El monitor al que se aplica el color; si son todos, el principal
-        Rectangle NoticeArea()
+        // El monitor al que se aplica el color; si son varios, el principal
+        static Rectangle NoticeArea(string spec)
         {
-            var ms = Display.Resolve(cfg.Monitor, Display.List());
+            var ms = Display.Resolve(spec, Display.List());
             var m = ms.Find(x => x.Primary) ?? (ms.Count > 0 ? ms[0] : null);
             if (m != null) foreach (var s in Screen.AllScreens) if (s.DeviceName == m.Gdi) return s.Bounds;
             return Screen.PrimaryScreen.Bounds;
         }
 
         // ---------- bandeja, estado, guardado ----------
+        static ContextMenuStrip DarkMenu()
+        { var m = new ContextMenuStrip(); m.Renderer = new ToolStripProfessionalRenderer(new MenuColors()); m.ForeColor = Theme.Text; return m; }
+
         void BuildTray()
         {
-            var old = tray.ContextMenuStrip; var m = new ContextMenuStrip();
-            m.Renderer = new ToolStripProfessionalRenderer(new MenuColors()); m.ForeColor = Theme.Text;
+            var old = tray.ContextMenuStrip; var m = DarkMenu();
             foreach (var p in cfg.Profiles)
             {
-                var q = p; var it = new ToolStripMenuItem(p.Name.Replace("&", "&&")); it.Checked = p == engine.Active;
+                var q = p; var it = new ToolStripMenuItem(p.Name.Replace("&", "&&"));
                 it.ShortcutKeyDisplayString = p.Key == 0 ? "" : HotkeyBox.Describe(p.Mods, p.Key);
                 it.Click += delegate { ApplyAndSay(q); }; m.Items.Add(it);
             }
-            m.Opening += delegate { for (int i = 0; i < cfg.Profiles.Count; i++) ((ToolStripMenuItem)m.Items[i]).Checked = cfg.Profiles[i] == engine.Active; };
+            int count = cfg.Profiles.Count;
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Quitar color", null, delegate { engine.Reset(); Say("Color quitado", "NoBlackZone", false); });
+            m.Items.Add(L.T("Quitar color"), null, delegate { engine.Reset(); Say(L.T("Color quitado"), "NoBlackZone", false, cfg.Monitor); });
             var hd = m.Items.Add("HDR", null, delegate { engine.ToggleHdr(); });
-            m.Opening += delegate { var h = engine.HdrState(); hd.Enabled = h != null; hd.Text = h == null ? "HDR no disponible" : h == true ? "Desactivar HDR" : "Activar HDR"; };
-            m.Items.Add("Abrir", null, delegate { Open(); });
-            m.Items.Add("Salir", null, delegate { reallyExit = true; Close(); });
+            m.Opening += delegate
+            {
+                for (int i = 0; i < count && i < cfg.Profiles.Count; i++) ((ToolStripMenuItem)m.Items[i]).Checked = engine.IsActive(cfg.Profiles[i]);
+                var h = engine.HdrState(); hd.Enabled = h != null;
+                hd.Text = h == null ? L.T("HDR no disponible") : h == true ? L.T("Desactivar HDR") : L.T("Activar HDR");
+            };
+            m.Items.Add(L.T("Abrir"), null, delegate { Open(); });
+            m.Items.Add(L.T("Salir"), null, delegate { Quit(); });
             tray.ContextMenuStrip = m; if (old != null) old.Dispose();
             if (tray.Icon == null) { tray.Icon = Logo.ToIcon(SystemInformation.SmallIconSize.Width); tray.Visible = true; tray.DoubleClick += delegate { Open(); }; }
         }
@@ -1225,14 +1715,14 @@ namespace NoBlackZone
         void RefreshStatus()
         {
             status.Text = engine.Status; list.Invalidate(); RefreshHdr();
-            string t = "NoBlackZone: " + (engine.Active == null ? "sin perfil" : engine.Active.Name);
+            string t = "NoBlackZone: " + (engine.AnyActive ? engine.ActiveNames() : L.T("sin perfil"));
             tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;
         }
 
         void SaveSoon() { saveTimer.Stop(); saveTimer.Start(); }
         void SaveNow()
         {
-            try { cfg.Save(); } catch (Exception ex) { status.Text = "No se ha podido guardar: " + ex.Message; }
+            try { cfg.Save(); } catch (Exception ex) { status.Text = L.T("No se ha podido guardar: {0}", ex.Message); }
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -1244,7 +1734,11 @@ namespace NoBlackZone
             engine.Reset(); hot.Dispose(); notice.Dispose(); tray.Visible = false; tray.Dispose();
         }
         protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); Application.ExitThread(); }
-        public void Quit() { reallyExit = true; Close(); }
+        public void Quit()
+        {
+            if (drafts.Count > 0 && MessageBox.Show(this, L.T("Hay cambios sin guardar en los perfiles. ¿Salir y perderlos?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            reallyExit = true; Close();
+        }
     }
 
     static class Program

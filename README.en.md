@@ -1,0 +1,51 @@
+![NoBlackZone](assets/banner.png)
+
+# NoBlackZone
+
+Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monitor and with hotkeys. Made with Escape from Tarkov in mind, but it works with any game.
+
+[Versión en español](README.md)
+
+![Profiles tab](docs/profiles-en.png)
+
+## What it does
+
+- Creates color profiles and applies them with a hotkey.
+- The shadows control brightens only dark areas, without washing out the rest of the image.
+- Each profile can target its own monitor, and each monitor can have a different active profile at the same time.
+- When a game starts it can apply a profile and turn HDR off, and it undoes both when the game closes.
+- Shows a short on-screen notice when the profile or HDR changes.
+- Reapplies the profile if the game or Windows removes it, and cleans up leftover color after a crash.
+- Available in English and Spanish.
+
+It is a single `.exe`. No installation or administrator rights needed.
+
+## Requirements
+
+Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Windows 11 with an NVIDIA card. Vibrance works only with NVIDIA and relies on functions NVIDIA does not document: if a driver changes them, the rest of the app keeps working.
+
+## How to use it
+
+1. Download `NoBlackZone.exe` from **Releases**.
+2. Open it and choose the default monitor and the language in **Settings**.
+3. Use the hotkeys, or change them in **Profiles**: Ctrl+Alt+0 (NORMAL), Ctrl+Alt+9 (LOW) and Ctrl+Alt+8 (FULL).
+4. Move the sliders to adjust a profile. Nothing is saved until you press **Save changes** or **Save as new**.
+5. To make it automatic, add your games in **Games**.
+
+Settings are stored in `NoBlackZone.json`, next to the `.exe`. The `.exe` is not signed, so Windows SmartScreen may show a warning.
+
+## Games and anti-cheat
+
+The app uses Windows and NVIDIA display functions. It does not read or modify the game: it only checks whether its process is running. The on-screen notice is a small, opaque, regular window that you can turn off. Even so, **there is no guarantee** about how each anti-cheat will treat it. Use it at your own risk.
+
+## Build and contribute
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
+```
+
+Issues and pull requests are welcome in English or Spanish.
+
+## License
+
+[MIT](LICENSE). Independent project, not affiliated with Battlestate Games. Names and trademarks belong to their owners.

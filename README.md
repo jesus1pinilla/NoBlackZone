@@ -4,30 +4,35 @@
 
 Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rápidas. Pensado para Escape from Tarkov, pero sirve para cualquier juego.
 
-*English: per-monitor brightness, contrast and gamma profiles for Windows, with global hotkeys and automatic HDR switching. The interface is in Spanish.*
+[English version](README.en.md)
 
 ![Pestaña de perfiles](docs/perfiles.png)
 
 ## Qué hace
 
-- Crea perfiles de color y los aplica con una tecla.
-- Se aplica solo al monitor que elijas, o a todos. Reconoce el monitor por su modelo, así que no se confunde si un driver cambia la numeración.
-- Puede aplicar un perfil al abrir el juego y quitarlo al cerrarlo.
-- Activa y desactiva el HDR, a mano o automáticamente al entrar en el juego.
+- Crea perfiles de sombras, brillo, contraste, gamma y saturación, y los aplica con una tecla.
+- El control de sombras aclara solo lo oscuro, sin lavar el resto de la imagen.
+- Cada perfil puede ir a un monitor distinto, y puede haber uno activo en cada monitor a la vez. Reconoce el monitor por su modelo, así que no se confunde si un driver cambia la numeración.
+- Al abrir cada juego puede aplicar un perfil y desactivar el HDR, y lo deshace al cerrarlo.
 - Muestra un aviso breve en pantalla al cambiar de perfil o de HDR.
-- Vuelve a poner el perfil si el juego o Windows lo quitan.
+- Vuelve a poner el perfil si el juego o Windows lo quitan, y limpia el color si la app se cerró de golpe.
+- En español y en inglés.
 
 Es un único `.exe`, sin instalación ni permisos de administrador.
 
+![Pestaña de juegos](docs/juegos.png)
+
 ## Requisitos
 
-Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado en Windows 11 con una gráfica NVIDIA.
+Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado en Windows 11 con una gráfica NVIDIA. La saturación solo funciona con NVIDIA y usa funciones que NVIDIA no documenta: si un driver las cambia, el resto de la app sigue funcionando.
 
 ## Uso
 
 1. Descarga `NoBlackZone.exe` desde **Releases**, o compílalo tú mismo.
-2. Ábrelo y elige el monitor en **Configuración**.
+2. Ábrelo y elige el monitor predeterminado y el idioma en **Configuración**.
 3. Usa las teclas o edítalas en **Perfiles**.
+4. Mueve las barras para ajustar un perfil. No se guarda nada hasta que pulses **Guardar cambios** o **Guardar como nuevo**.
+5. Para que actúe solo, añade tus juegos en **Juegos**.
 
 | Tecla inicial | Perfil | Ajustes |
 |---|---|---|

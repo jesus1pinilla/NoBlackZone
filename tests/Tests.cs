@@ -49,6 +49,19 @@ namespace NoBlackZone
                 }
             Check(rising, "la curva nunca baja");
 
+            bool lifts = true, safe = true;
+            foreach (int s in new[] { 0, 50, 100 })
+                foreach (double g in new[] { 0.5, 1.0, 2.5, 4.0 })
+                {
+                    var r = Display.Ramp(new Profile { Shadows = s, Gamma = g, Contrast = 5 });
+                    for (int i = 1; i < 256; i++) if (r[i] < r[i - 1] || Math.Abs(r[i] - i * 257) > 32767) safe = false;
+                }
+            var dark = Display.Ramp(new Profile { Shadows = 100 });
+            if (dark[0] != 0 || dark[26] < 2 * 26 * 257) lifts = false;
+            for (int i = 153; i < 256; i++) if (dark[i] != i * 257) lifts = false;
+            Check(lifts, "las sombras aclaran lo oscuro y no tocan el negro puro ni lo claro");
+            Check(safe, "toda curva con sombras sube siempre y cabe en el limite de Windows");
+
             Func<string, MonitorInfo> mon = id => new MonitorInfo { Id = id, Name = id };
             var a = mon(@"\\?\DISPLAY#AAA1111#5&1&0&UID1#{x}");
             var b = mon(@"\\?\DISPLAY#BBB2222#5&1&0&UID2#{x}");
@@ -61,11 +74,24 @@ namespace NoBlackZone
 
             Check(HotkeyBox.Describe(3, (int)Keys.D9) == "Ctrl + Alt + 9", "texto de la tecla");
 
+            Check(new Game { Process = "Juego.EXE" }.Key == "juego", "el proceso vale con o sin .exe");
+
+            bool complete = true;
+            foreach (var kv in L.En)
+                if (kv.Value.Length == 0 || kv.Key.Contains("{0}") != kv.Value.Contains("{0}") || kv.Key.Contains("{1}") != kv.Value.Contains("{1}")) complete = false;
+            L.Language = "en"; Check(complete && L.T("Perfiles") == "Profiles", "traduccion al ingles"); L.Language = "es";
+
             string file = Config.FilePath;
             try
             {
                 var c = Config.Defaults(); c.Profiles[1].Gamma = 99; c.Save();
                 Check(Config.Load().Profiles[1].Gamma == 4.0, "al cargar corrige valores fuera de rango");
+                File.WriteAllText(file, "{\"Profiles\":[{\"Name\":\"LOW\",\"Gamma\":2}],\"Monitor\":\"*\",\"Auto\":true,\"AutoProcess\":\"EscapeFromTarkov\",\"AutoProfile\":\"LOW\",\"HdrOffInGame\":false}");
+                var v1 = Config.Load();
+                Check(v1.Games.Count == 1 && v1.Games[0].Profile == "LOW" && !v1.Games[0].HdrOff && v1.Games[0].HdrRestore && v1.Profiles[0].Vibrance == 50 && v1.Profiles[0].Monitor == "",
+                    "convierte los ajustes de la version 1");
+                v1.Games.Clear(); v1.Save();
+                Check(Config.Load().Games.Count == 0, "una lista de juegos vacia se respeta");
                 File.WriteAllText(file, "{roto");
                 Check(Config.Load().Profiles.Count == 3 && File.Exists(file + ".danado"), "aparta un archivo de ajustes danado");
             }

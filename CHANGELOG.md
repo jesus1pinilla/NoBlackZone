@@ -2,10 +2,21 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [2.0.0]
 
 ### Añadido
+- Control de sombras: aclara solo las zonas oscuras, sin lavar el resto de la imagen.
+- Saturación (*digital vibrance*) en cada perfil, con gráficas NVIDIA. Al quitar el color vuelve la que tenías.
+- Pestaña Juegos: varios juegos, cada uno con su perfil y sus opciones de HDR.
+- Perfiles por monitor: puede haber uno distinto activo en cada monitor a la vez.
+- Interfaz en español e inglés.
+- Recuperación: si la app se cierra de golpe, al volver a abrirla quita el color que quedó puesto.
 - Aviso breve en pantalla al cambiar de perfil o de HDR, con posición configurable. Se puede desactivar.
+
+### Cambiado
+- Mover las barras ya no guarda el perfil: hay botones para guardar los cambios, guardarlos como un perfil nuevo o descartarlos.
+- Los ajustes de la versión 1 se convierten solos. El juego que tenías pasa a la pestaña Juegos.
+- Windows ya no rechaza las curvas muy extremas: se recortan a lo que admite.
 
 ## [1.1.0]
 

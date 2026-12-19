@@ -41,9 +41,9 @@ Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado e
 
 | Tecla inicial | Perfil | Ajustes |
 |---|---|---|
-| Ctrl+Alt+0 | NORMAL | Sin cambios |
-| Ctrl+Alt+9 | LOW | Contraste 5, gamma 2,0 |
-| Ctrl+Alt+8 | FULL | Contraste 5, gamma 2,5 |
+| Ctrl+Alt+0 | Por defecto | Sin cambios |
+| Ctrl+Alt+9 | Tarkov Low | Contraste 5, gamma 2,0 |
+| Ctrl+Alt+8 | Tarkov Full | Contraste 5, gamma 2,5 |
 
 Los ajustes se guardan en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la instalas, o junto al `.exe` si usas la suelta. Al instalar, se copian los de la versión suelta que tengas abierta. Al cerrar la ventana la app sigue junto al reloj; para cerrarla del todo, clic derecho en el icono y **Salir**.
 

@@ -37,6 +37,7 @@ namespace NoBlackZone
 
             // Valores medidos en RivaTuner 2.24 (que redondea a 8 bits)
             var d = Config.Defaults().Profiles;
+            Check((d[0].Name == "Por defecto" || d[0].Name == "Default") && d[1].Name == "Tarkov Low" && d[2].Name == "Tarkov Full" && d[0].SameColor(new Profile()), "perfiles de serie");
             Check(Math.Abs(Display.Ramp(d[1])[128] - 46080) <= 512, "LOW coincide con RivaTuner");
             Check(Math.Abs(Display.Ramp(d[2])[128] - 49408) <= 512, "FULL coincide con RivaTuner");
 

@@ -1,0 +1,38 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: .\build.ps1 -Test
+        shell: powershell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoBlackZone
+          path: dist/NoBlackZone.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NoBlackZone
+      - run: sha256sum NoBlackZone.exe > SHA256.txt
+      - run: gh release create "$GITHUB_REF_NAME" NoBlackZone.exe SHA256.txt --repo "$GITHUB_REPOSITORY" --title "NoBlackZone $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

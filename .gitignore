@@ -1,0 +1,7 @@
+# Compilados
+*.exe
+dist/
+
+# Configuración personal de cada usuario
+NoBlackZone.json*
+*.reg

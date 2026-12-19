@@ -31,7 +31,7 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
    - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. To update, run the new installer; your settings are kept.
    - [**Portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): a single file that runs without installing anything.
 2. Open it and choose the default monitor and the language in **Settings**.
-3. Use the hotkeys, or change them in **Profiles**: Ctrl+Alt+0 (NORMAL), Ctrl+Alt+9 (LOW) and Ctrl+Alt+8 (FULL).
+3. Use the hotkeys, or change them in **Profiles**: Ctrl+Alt+0 (Default), Ctrl+Alt+9 (Tarkov Low) and Ctrl+Alt+8 (Tarkov Full).
 4. Move the sliders to adjust a profile. Nothing is saved until you press **Save changes** or **Save as new**.
 5. To make it automatic, add your games in **Games**.
 

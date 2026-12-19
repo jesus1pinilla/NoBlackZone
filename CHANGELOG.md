@@ -2,6 +2,14 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [2.2.1]
+
+### Cambiado
+- Los perfiles de serie se llaman Por defecto, Tarkov Low y Tarkov Full. Solo afecta a instalaciones nuevas: los perfiles que ya tengas no cambian.
+
+### Corregido
+- Quien probó la 2.2.0 antes de publicarse no recibía el aviso de versión nueva, porque tenía el mismo número.
+
 ## [2.2.0]
 
 ### Añadido

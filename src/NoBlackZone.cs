@@ -17,7 +17,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 
 namespace NoBlackZone
 {
@@ -200,9 +200,9 @@ namespace NoBlackZone
         {
             // Valores importados de RivaTuner (gamma 50/60/65 => 1.0/2.0/2.5)
             var c = new Config();
-            c.Profiles.Add(new Profile { Name = "NORMAL", Mods = 3, Key = (int)Keys.D0 });
-            c.Profiles.Add(new Profile { Name = "LOW", Contrast = 5, Gamma = 2.0, Mods = 3, Key = (int)Keys.D9 });
-            c.Profiles.Add(new Profile { Name = "FULL", Contrast = 5, Gamma = 2.5, Mods = 3, Key = (int)Keys.D8 });
+            c.Profiles.Add(new Profile { Name = c.Language == "en" ? "Default" : "Por defecto", Mods = 3, Key = (int)Keys.D0 });
+            c.Profiles.Add(new Profile { Name = "Tarkov Low", Contrast = 5, Gamma = 2.0, Mods = 3, Key = (int)Keys.D9 });
+            c.Profiles.Add(new Profile { Name = "Tarkov Full", Contrast = 5, Gamma = 2.5, Mods = 3, Key = (int)Keys.D8 });
             c.Games.Add(new Game { Name = "Escape from Tarkov", Process = "EscapeFromTarkov" });
             return c;
         }

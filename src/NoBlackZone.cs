@@ -74,6 +74,10 @@ namespace NoBlackZone
             { "Teclas ocupadas por otro programa: {0}", "Hotkeys taken by another program: {0}" },
             { "No se ha podido cambiar el inicio con Windows: {0}", "Could not change starting with Windows: {0}" },
             { "No se ha podido guardar: {0}", "Could not save: {0}" },
+            { "Imagen de prueba", "Test image" },
+            { "Mantén pulsado para ver sin perfil", "Hold to see without the profile" },
+            { "Sin perfil", "No profile" },
+            { "Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz.", "Adjust until you can see the three figures while square 0 still looks black. It is a guide: every map has its own light." },
             { "Importar", "Import" },
             { "Exportar", "Export" },
             { "Perfiles de NoBlackZone", "NoBlackZone profiles" },
@@ -1060,8 +1064,24 @@ namespace NoBlackZone
             CleanUnused(); forceTicks = 2; PushAll(); Notify();
         }
 
+        bool bypass;
+        // Ensena la pantalla sin perfil mientras se mantiene pulsado un boton; lo activo no cambia
+        public void Compare(bool without)
+        {
+            if (bypass == without) return;
+            bypass = without;
+            if (!without) { forceTicks++; PushAll(); return; }
+            foreach (var m in Display.List())
+            {
+                if (!active.ContainsKey(m.Id)) continue;
+                Display.Set(m.Gdi, Display.Ramp(new Profile()));
+                int own; if (saved.TryGetValue(m.Id, out own) && own >= 0) Vibrance.Set(m.Gdi, own);
+            }
+        }
+
         void PushAll()
         {
+            if (bypass) return;
             bool force = forceTicks > 0, color = true; if (force) forceTicks--;
             if (active.Count == 0 || !(Cfg.KeepApplied || force)) return;
             foreach (var m in Display.List())
@@ -1192,6 +1212,128 @@ namespace NoBlackZone
         }
     }
 
+    // Escena oscura dibujada por la app (sin imagenes de ningun juego) para ajustar un perfil fuera de la partida
+    public class SceneView : Control
+    {
+        const int W = 960, H = 540, StripY = 430;
+        static Bitmap scene;
+        public SceneView() { DoubleBuffered = true; ResizeRedraw = true; }
+
+        static void Quad(Graphics g, int level, params int[] xy)
+        {
+            var p = new Point[xy.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Point(xy[2 * i], xy[2 * i + 1]);
+            using (var b = new SolidBrush(Gray(level))) g.FillPolygon(b, p);
+        }
+        static Color Gray(int v) { return Color.FromArgb(v, v, v); }
+
+        // Persona de pie, con los pies en (x, y) y la altura h
+        static void Person(Graphics g, int x, int y, int h, int level)
+        {
+            using (var b = new SolidBrush(Gray(level)))
+            {
+                float u = h / 100f;
+                g.FillEllipse(b, x - 7 * u, y - 100 * u, 14 * u, 17 * u);                       // cabeza con casco
+                g.FillRectangle(b, x - 3 * u, y - 86 * u, 6 * u, 6 * u);
+                g.FillPolygon(b, new[] { new PointF(x - 15 * u, y - 80 * u), new PointF(x + 15 * u, y - 80 * u), new PointF(x + 11 * u, y - 44 * u), new PointF(x - 11 * u, y - 44 * u) });
+                g.FillPolygon(b, new[] { new PointF(x - 15 * u, y - 79 * u), new PointF(x - 20 * u, y - 52 * u), new PointF(x - 14 * u, y - 48 * u), new PointF(x - 8 * u, y - 70 * u) });
+                g.FillPolygon(b, new[] { new PointF(x + 15 * u, y - 79 * u), new PointF(x + 19 * u, y - 55 * u), new PointF(x + 12 * u, y - 50 * u), new PointF(x + 8 * u, y - 70 * u) });
+                g.FillPolygon(b, new[] { new PointF(x - 11 * u, y - 45 * u), new PointF(x - 1 * u, y - 45 * u), new PointF(x - 3 * u, y), new PointF(x - 12 * u, y) });
+                g.FillPolygon(b, new[] { new PointF(x + 1 * u, y - 45 * u), new PointF(x + 11 * u, y - 45 * u), new PointF(x + 12 * u, y), new PointF(x + 3 * u, y) });
+                g.FillPolygon(b, new[] { new PointF(x - 22 * u, y - 60 * u), new PointF(x + 26 * u, y - 68 * u), new PointF(x + 26 * u, y - 65 * u), new PointF(x - 20 * u, y - 55 * u) });   // arma
+            }
+        }
+
+        public static Bitmap Scene()
+        {
+            if (scene != null) return scene;
+            var b = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+            using (var g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Black);
+                // pasillo en perspectiva hacia una sala algo mas clara
+                Quad(g, 9, 0, 0, W, 0, 590, 150, 370, 150); Quad(g, 20, 0, StripY, W, StripY, 590, 290, 370, 290);
+                Quad(g, 15, 0, 0, 370, 150, 370, 290, 0, StripY); Quad(g, 12, W, 0, 590, 150, 590, 290, W, StripY);
+                Quad(g, 34, 370, 150, 590, 150, 590, 290, 370, 290); Quad(g, 58, 440, 178, 520, 178, 520, 290, 440, 290);
+                using (var lamp = new LinearGradientBrush(new Rectangle(440, 289, 80, 142), Color.FromArgb(60, 190, 180, 150), Color.FromArgb(0, 190, 180, 150), 90f))
+                    g.FillPolygon(lamp, new[] { new Point(440, 290), new Point(520, 290), new Point(640, StripY), new Point(320, StripY) });
+                // puertas, tuberias y cajas
+                Quad(g, 6, 90, 75, 205, 115, 205, 352, 90, 396); Quad(g, 5, 720, 125, 840, 86, 840, 384, 720, 339);
+                Quad(g, 10, 280, 138, 325, 152, 325, 307, 280, 324);
+                for (int i = 0; i < 3; i++) using (var pen = new Pen(Gray(22 - i * 4), 5 - i)) g.DrawLine(pen, W, 22 + i * 16, 590, 158 + i * 6);
+                Quad(g, 25, 610, 320, 690, 320, 690, 385, 610, 385); Quad(g, 31, 610, 320, 632, 306, 706, 306, 690, 320); Quad(g, 17, 690, 320, 706, 306, 706, 368, 690, 385);
+                // tres siluetas: facil, dificil y muy dificil
+                Person(g, 478, 300, 108, 26); Person(g, 152, 372, 240, 11); Person(g, 782, 362, 226, 9);
+
+                // escala de negros y colores apagados
+                using (var f = new Font("Segoe UI", 13f, GraphicsUnit.Pixel))
+                using (var ink = new SolidBrush(Gray(120)))
+                {
+                    int[] steps = { 0, 4, 8, 12, 18, 26, 36, 50, 70, 100 };
+                    for (int i = 0; i < steps.Length; i++)
+                    {
+                        using (var s = new SolidBrush(Gray(steps[i]))) g.FillRectangle(s, i * 60, StripY + 10, 60, 72);
+                        g.DrawString(steps[i].ToString(), f, ink, i * 60 + 4, StripY + 88);
+                    }
+                    Color[] tones = { Color.FromArgb(190, 40, 35), Color.FromArgb(200, 120, 40), Color.FromArgb(70, 120, 50), Color.FromArgb(45, 85, 160), Color.FromArgb(185, 135, 105) };
+                    for (int i = 0; i < tones.Length; i++)
+                        for (int k = 0; k < 2; k++)
+                            using (var s = new SolidBrush(k == 0 ? tones[i] : Color.FromArgb(tones[i].R / 5, tones[i].G / 5, tones[i].B / 5)))
+                                g.FillRectangle(s, 620 + i * 68, StripY + 10 + k * 36, 68, 36);
+                }
+            }
+            Grain(b); return scene = b;
+        }
+
+        // Grano leve en la escena, como en un juego, para que no se vean escalones entre grises
+        static void Grain(Bitmap b)
+        {
+            var d = b.LockBits(new Rectangle(0, 0, W, StripY), System.Drawing.Imaging.ImageLockMode.ReadWrite, b.PixelFormat);
+            var px = new byte[d.Stride * StripY]; Marshal.Copy(d.Scan0, px, 0, px.Length); var rnd = new Random(7);
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                int n = rnd.Next(-2, 3);
+                for (int k = 0; k < 3; k++) px[i + k] = (byte)Math.Max(0, Math.Min(255, px[i + k] + n));
+            }
+            Marshal.Copy(px, 0, d.Scan0, px.Length); b.UnlockBits(d);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Color.Black);
+            float k = Math.Min(Width / (float)W, Height / (float)H), w = W * k, h = H * k;
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            e.Graphics.DrawImage(Scene(), (Width - w) / 2, (Height - h) / 2, w, h);
+        }
+    }
+
+    public class SceneForm : Form
+    {
+        readonly Action<bool> compare; readonly Button hold; bool holding;
+        public SceneForm(Action<bool> compare)
+        {
+            this.compare = compare;
+            AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+            Text = "NoBlackZone - " + L.T("Imagen de prueba"); Font = new Font("Segoe UI", 9.5f); BackColor = Theme.Back; ForeColor = Theme.Text;
+            ClientSize = new Size(800, 530); MinimumSize = new Size(620, 440); StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; MaximizeBox = true; MinimizeBox = false;
+            var view = MainForm.Add(this, new SceneView(), 0, 0, 800, 450); view.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var tip = MainForm.Lbl(this, L.T("Ajusta hasta distinguir las tres siluetas, sin que el cuadro 0 deje de verse negro. Es una guía: cada mapa tiene su luz."), 16, 466, 470, true);
+            tip.Height = 46; tip.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            hold = MainForm.Btn(this, L.T("Mantén pulsado para ver sin perfil"), 504, 472, 280, false); hold.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            hold.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Hold(true); }; hold.MouseUp += delegate { Hold(false); };
+            hold.MouseCaptureChanged += delegate { if (!hold.Capture) Hold(false); };
+            hold.KeyDown += (s, e) => { if (e.KeyCode == Keys.Space) Hold(true); }; hold.KeyUp += delegate { Hold(false); }; hold.LostFocus += delegate { Hold(false); };
+        }
+        public void Hold(bool on)
+        {
+            if (holding == on) return;
+            holding = on; hold.Text = L.T(on ? "Sin perfil" : "Mantén pulsado para ver sin perfil"); compare(on);
+        }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Hold(false); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { Hold(false); base.OnFormClosed(e); }
+        protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape) { Close(); return true; } return base.ProcessCmdKey(ref m, k); }
+    }
+
     // Lista de perfiles de un archivo, para marcar cuales se anaden
     public class ImportDialog : Form
     {
@@ -1242,6 +1384,7 @@ namespace NoBlackZone
         ListBox list; TextBox name; HotkeyBox key; CurveView curve; Label hotWarn; Combo profileMonitor; CheckBox live;
         Slider[] bars; NumericUpDown[] nums; Button saveBtn, saveNewBtn, discardBtn;
         readonly Dictionary<Profile, Profile> drafts = new Dictionary<Profile, Profile>();   // perfil -> cambios sin guardar
+        SceneForm scene;
         ListBox games; Panel gameEdit; Label gameEmpty; TextBox gameName, gameProcess; Combo gameProfile; CheckBox gameHdr, gameHdrBack;
         Combo monitor, language, noticePlace; CheckBox keep, startup, showNotice; Label hdrText; Button hdrBtn;
 
@@ -1344,7 +1487,7 @@ namespace NoBlackZone
         void BuildProfiles(Control p)
         {
             list = Lst(p, 344);
-            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); };
+            list.DrawItem += DrawProfile; list.SelectedIndexChanged += delegate { LoadProfile(); if (scene != null) ShowNow(); };
             list.DoubleClick += delegate { ShowNow(); };
             Btn(p, L.T("Nuevo"), 16, 372, 106, false).Click += delegate { AddProfile(new Profile { Name = L.T("Nuevo perfil") }); };
             Btn(p, L.T("Duplicar"), 130, 372, 106, false).Click += delegate
@@ -1384,7 +1527,8 @@ namespace NoBlackZone
             live.CheckedChanged += delegate { if (!loading) { cfg.LivePreview = live.Checked; SaveSoon(); } };
             saveBtn = Btn(p, L.T("Guardar cambios"), 422, 372, 128, true); saveBtn.Click += delegate { SaveDraft(); };
             saveNewBtn = Btn(p, L.T("Guardar como nuevo"), 556, 372, 156, false); saveNewBtn.Click += delegate { SaveDraftAsNew(); };
-            discardBtn = Btn(p, L.T("Descartar cambios"), 422, 412, 290, false); discardBtn.Click += delegate { DiscardDraft(); };
+            discardBtn = Btn(p, L.T("Descartar cambios"), 422, 412, 141, false); discardBtn.Click += delegate { DiscardDraft(); };
+            Btn(p, L.T("Imagen de prueba"), 571, 412, 141, false).Click += delegate { OpenScene(); };
             Btn(p, L.T("Poner en pantalla"), 422, 452, 141, false).Click += delegate { ShowNow(); };
             Btn(p, L.T("Quitar color"), 571, 452, 141, false).Click += delegate { engine.Reset(); };
         }
@@ -1446,6 +1590,7 @@ namespace NoBlackZone
         void Rebuild()
         {
             L.Language = cfg.Language;
+            if (scene != null) scene.Close();
             int p = list.SelectedIndex, g = games.SelectedIndex;
             var old = new List<Control>(); foreach (Control c in Controls) old.Add(c);
             Build(); foreach (var c in old) c.Dispose();
@@ -1533,11 +1678,31 @@ namespace NoBlackZone
             d.Shadows = bars[0].Value; d.Brightness = bars[1].Value; d.Contrast = bars[2].Value; d.Gamma = bars[GammaRow].Value / 100.0; d.Vibrance = bars[VibranceRow].Value;
             if (d.SameColor(p)) drafts.Remove(p); else drafts[p] = d;
             ShowDraft();
-            if (cfg.LivePreview) ShowNow();
+            if (cfg.LivePreview || scene != null) ShowNow();   // con la imagen abierta se ajusta mirando
         }
 
         // Pone en pantalla lo que marcan las barras, este guardado o no
         void ShowNow() { if (Cur != null) engine.Apply(Draft(Cur)); }
+
+        // Al lado de esta ventana si cabe; si el perfil va a otro monitor, en ese
+        public void OpenScene()
+        {
+            if (Cur == null) return;
+            ShowNow();
+            if (scene != null) { scene.Activate(); return; }
+            scene = new SceneForm(engine.Compare);
+            var mine = Screen.FromControl(this); var area = mine.WorkingArea; var target = NoticeArea(engine.Spec(Cur));
+            if (engine.Spec(Cur) != "*" && target != mine.Bounds) area = Screen.FromRectangle(target).WorkingArea;
+            int x = area.X + (area.Width - scene.Width) / 2, y = area.Y + (area.Height - scene.Height) / 2;
+            if (area == mine.WorkingArea)
+            {
+                if (Right + scene.Width <= area.Right) { x = Right; y = Math.Min(Top, area.Bottom - scene.Height); }
+                else if (Left - scene.Width >= area.Left) { x = Left - scene.Width; y = Math.Min(Top, area.Bottom - scene.Height); }
+            }
+            scene.Location = new Point(Math.Max(area.X, x), Math.Max(area.Y, y));
+            scene.FormClosed += delegate { scene = null; };
+            scene.Show(this);
+        }
 
         void SaveDraft()
         {
@@ -1874,7 +2039,7 @@ namespace NoBlackZone
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (e.CloseReason == CloseReason.UserClosing && !reallyExit) { e.Cancel = true; Hide(); return; }
+            if (e.CloseReason == CloseReason.UserClosing && !reallyExit) { e.Cancel = true; if (scene != null) scene.Close(); Hide(); return; }
             base.OnFormClosing(e);
             saveTimer.Stop(); SaveNow(); timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplays;

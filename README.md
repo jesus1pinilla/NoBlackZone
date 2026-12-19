@@ -2,26 +2,27 @@
 
 # NoBlackZone
 
-Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rápidas. Pensado para Escape from Tarkov, pero sirve para cualquier juego.
+Perfiles de color para Windows, independientes por monitor y con combinaciones de teclas. Diseñado para Escape from Tarkov y compatible con cualquier juego.
 
 [English version](README.en.md)
 
 ![Pestaña de perfiles](docs/perfiles.png)
 
-## Qué hace
+## Características
 
-- Crea perfiles de sombras, brillo, contraste, gamma y saturación, y los aplica con una tecla.
-- El control de sombras aclara solo lo oscuro, sin lavar el resto de la imagen.
-- Trae una imagen de prueba para ajustar los perfiles sin entrar en el juego, y los comparte en un archivo.
-- Cada perfil puede ir a un monitor distinto, y puede haber uno activo en cada monitor a la vez. Reconoce el monitor por su modelo, así que no se confunde si un driver cambia la numeración.
-- Al abrir cada juego puede aplicar un perfil y desactivar el HDR, y lo deshace al cerrarlo.
-- Muestra un aviso breve en pantalla al cambiar de perfil o de HDR.
-- Vuelve a poner el perfil si el juego o Windows lo quitan, y limpia el color si la app se cerró de golpe.
-- Se ajusta con las barras o arrastrando la curva, y se ve al momento.
-- Enseña las novedades al actualizar y guarda un registro de versiones.
-- En español y en inglés.
+- Perfiles de sombras, brillo, contraste, gamma y saturación, que se aplican con una combinación de teclas.
+- Ajuste en tiempo real mediante controles deslizantes o arrastrando la curva de color.
+- Control de sombras que aclara únicamente las zonas oscuras de la imagen.
+- Imagen de prueba para ajustar los perfiles sin iniciar el juego.
+- Exportación e importación de perfiles en un archivo.
+- Un perfil activo independiente en cada monitor. El monitor se identifica por su modelo, por lo que los cambios de numeración del controlador no afectan a la configuración.
+- Aplicación automática de un perfil y desactivación del HDR durante la ejecución de cada juego.
+- Notificación en pantalla al cambiar el perfil o el HDR.
+- Restauración del perfil si el juego o Windows lo modifican, y del color original tras un cierre inesperado.
+- Historial de versiones integrado.
+- Interfaz en español e inglés.
 
-Se puede instalar o usar como un único `.exe` suelto. No pide permisos de administrador.
+Disponible con instalador o como un único archivo `.exe` portable. No requiere permisos de administrador.
 
 ![Pestaña de juegos](docs/juegos.png)
 
@@ -29,52 +30,52 @@ Se puede instalar o usar como un único `.exe` suelto. No pide permisos de admin
 
 ## Requisitos
 
-Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado en Windows 11 con una gráfica NVIDIA. La saturación solo funciona con NVIDIA y usa funciones que NVIDIA no documenta: si un driver las cambia, el resto de la app sigue funcionando.
+Windows 10 u 11 con .NET Framework 4.x (incluido en el sistema). Probado únicamente en Windows 11 con una gráfica NVIDIA. La saturación requiere una gráfica NVIDIA y utiliza funciones no documentadas por el fabricante; si una actualización del controlador las modifica, las demás funciones no se ven afectadas.
 
 ## Uso
 
-1. Descarga una de las dos versiones, o compílala tú mismo:
-   - [**Instalador**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recomendado): crea los accesos directos y se quita desde Aplicaciones de Windows. Para actualizar, ejecuta el instalador nuevo; conserva tus ajustes.
-   - [**Suelta**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): un solo archivo que funciona sin instalar nada.
-2. Ábrelo y elige el monitor predeterminado y el idioma en **Configuración**.
-3. Usa las teclas o edítalas en **Perfiles**.
-4. Mueve las barras para ajustar un perfil. No se guarda nada hasta que pulses **Guardar cambios** o **Guardar como nuevo**.
-5. Para que actúe solo, añade tus juegos en **Juegos**.
+1. Descargue una de las dos versiones o compile el código fuente:
+   - [**Instalador**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recomendado): crea los accesos directos y se desinstala desde Aplicaciones de Windows. Para actualizar, ejecute el instalador de la nueva versión; la configuración se conserva.
+   - [**Versión portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): un único archivo que no requiere instalación.
+2. Inicie la aplicación y seleccione el monitor predeterminado y el idioma en **Configuración**.
+3. Utilice las combinaciones de teclas iniciales o modifíquelas en **Perfiles**.
+4. Ajuste el perfil con los controles deslizantes o la curva. Los cambios no se guardan hasta seleccionar **Guardar cambios** o **Guardar como nuevo**.
+5. Para la activación automática, añada los juegos en **Juegos**.
 
-| Tecla inicial | Perfil | Ajustes |
+| Combinación inicial | Perfil | Ajustes |
 |---|---|---|
 | Ctrl+Alt+0 | Por defecto | Sin cambios |
 | Ctrl+Alt+9 | Tarkov Low | Contraste 5, gamma 2,0 |
 | Ctrl+Alt+8 | Tarkov Full | Contraste 5, gamma 2,5 |
 
-Los ajustes se guardan en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la instalas, o junto al `.exe` si usas la suelta. Al instalar, se copian los de la versión suelta que tengas abierta. Al cerrar la ventana la app sigue junto al reloj; para cerrarla del todo, clic derecho en el icono y **Salir**.
+La configuración se guarda en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la aplicación está instalada, o en la carpeta del archivo `.exe` en la versión portable. Durante la instalación se copia la configuración de la versión portable en ejecución. Al cerrar la ventana, la aplicación permanece en el área de notificación de la barra de tareas; para finalizarla, haga clic derecho en su icono y seleccione **Salir**.
 
-**Conexión a internet:** la app solo consulta en GitHub, una vez al día como mucho, si hay una versión nueva. No envía tus perfiles ni tus ajustes, y no descarga nada sola. Se desactiva en **Configuración**.
+**Conexión a internet:** la aplicación solo consulta en GitHub, como máximo una vez al día, si existe una nueva versión. No envía perfiles ni datos de configuración y no descarga archivos automáticamente. La consulta se puede desactivar en **Configuración**.
 
-Los archivos no están firmados, así que Windows SmartScreen puede mostrar un aviso.
+Los archivos no están firmados digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia.
 
-## Juegos y anticheat
+## Juegos y sistemas antitrampas
 
-La app usa las funciones de color y HDR de Windows. No lee ni modifica el juego: en modo automático solo comprueba si su proceso está abierto. El aviso en pantalla es una ventana normal de Windows, pequeña y opaca, que puedes desactivar en Configuración; no se ve en pantalla completa exclusiva. Aun así, **no hay garantía** sobre cómo lo tratará cada anticheat. Úsala bajo tu responsabilidad.
+La aplicación utiliza las funciones de color y HDR de Windows. No lee ni modifica el juego: en modo automático solo comprueba si su proceso está en ejecución. La notificación en pantalla es una ventana estándar de Windows, pequeña y opaca, que se puede desactivar en **Configuración** y no es visible en pantalla completa exclusiva. No obstante, **no se ofrece garantía** sobre el comportamiento de cada sistema antitrampas. El uso de la aplicación es responsabilidad del usuario.
 
 ## Compilar
 
-No hace falta instalar nada. En PowerShell:
+No se requieren herramientas adicionales. En PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-Con `-Installer` crea también el instalador; necesita [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+La opción `-Installer` genera también el instalador y requiere [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
-El resultado queda en `dist\NoBlackZone.exe`.
+El resultado se guarda en `dist\NoBlackZone.exe`.
 
 ## Colaborar
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Consulte [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión figuran en [CHANGELOG.md](CHANGELOG.md).
 
 ## Licencia
 
 [MIT](LICENSE). Proyecto independiente, sin relación con Battlestate Games. Los nombres y marcas son de sus propietarios.
 
-Las capturas de juegos de `assets/escenas`, también visibles en `docs`, son de los creadores de cada juego y **no** entran en la licencia MIT. Se incluyen solo para ajustar el color. Si eres titular y quieres que se retire alguna, abre un **Issue**.
+Las capturas de juegos de `assets/escenas`, también visibles en `docs`, son de los creadores de cada juego y **no** entran en la licencia MIT. Se incluyen únicamente para ajustar el color. Los titulares de derechos pueden solicitar su retirada mediante un **Issue**.

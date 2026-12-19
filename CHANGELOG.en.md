@@ -1,73 +1,74 @@
 # Changelog
 
-The app shows this file in its Versions tab. The Spanish one is [CHANGELOG.md](CHANGELOG.md): both must list the same changes.
+The application displays this file in its Versions tab. The Spanish version is [CHANGELOG.md](CHANGELOG.md): both must list the same changes.
 
 ## [1.5]
 
 ### Added
-- The curve can be dragged: each point moves one setting (shadows, gamma, brightness and contrast) and the sliders follow. Double-click a point to bring it back to neutral.
-- After an update, the app shows what has changed the first time you open it.
-- Versions tab, with the changes of every version.
-- Menu for each profile: right-click it to show it on screen, rename it, change its hotkey, duplicate it, export it, move it, use it with a game or delete it. It also opens with the Menu key.
-- Keys in the profile list: Enter shows it on screen, F2 renames it and Delete deletes it.
+- Interactive color curve: each point controls one setting (shadows, gamma, brightness or contrast) and stays in sync with its slider. Double-clicking a point restores its neutral value.
+- Summary of changes the first time the application starts after an update.
+- Versions tab, with the change history.
+- Context menu for each profile, with a right click or the Menu key: apply, rename, change the keyboard shortcut, assign to a game, duplicate, export, reorder and delete.
+- Keys in the profile list: Enter applies the profile, F2 renames it and Delete deletes it.
 
 ### Changed
-- The window can be resized and maximized, and remembers its size.
-- The test image opens inside the program, next to the controls, and in higher resolution. It appears by itself when the window is maximized. If the profile is applied to another monitor, it warns you and can move the window there.
-- Versions have been renumbered, and 2.0 is kept for a major change. The ones called 2.0, 2.1, 2.2 and 2.2.1 are now 1.2, 1.3, 1.4 and 1.4.1.
+- The window can be resized and maximized, and keeps its size between sessions.
+- The test image is now part of the Profiles tab, in higher resolution, and is displayed automatically when the window is maximized. If the profile is applied to another monitor, this is indicated and the window can be moved there.
+- Complete review of the application and installer texts.
+- New version numbering. Versions 2.0, 2.1, 2.2 and 2.2.1 become 1.2, 1.3, 1.4 and 1.4.1.
 
 ## [1.4.1]
 
 ### Changed
-- The built-in profiles are now called Default, Tarkov Low and Tarkov Full. This only affects new installations: the profiles you already have do not change.
+- The initial profiles are named Default, Tarkov Low and Tarkov Full. This only affects new installations.
 
 ### Fixed
-- People who tried 1.4 before its release did not get the new version notice, because it had the same number.
+- Preliminary copies of version 1.4 did not receive the new version notification.
 
 ## [1.4]
 
 ### Added
-- Export and import profiles in a `.nbz` file. When importing you choose which ones to add, and yours are never replaced.
-- Test image: an Escape from Tarkov screenshot or a drawn scene to adjust a profile without starting the game, with a button to see the screen without the profile while you hold it.
-- Notice when there is a new version. It asks GitHub at most once a day, never while a game on your list is running, and can be turned off. It does not download or install anything.
+- Profile export and import using `.nbz` files. Importing allows selecting the profiles and does not replace existing ones.
+- Test image to adjust profiles without starting the game: an Escape from Tarkov screenshot or an illustration, with comparison without a profile.
+- New version notification. GitHub is queried at most once a day, never while a configured game is running, and the check can be turned off. Nothing is downloaded or installed automatically.
 
 ## [1.3]
 
 ### Added
-- Installer in English and Spanish, with no administrator rights. It copies the settings of the portable version if it is running, updates in place and can be removed from Windows Apps.
+- Installer in English and Spanish, with no administrator rights. It keeps the settings of the portable version if it is running, updates the existing installation and can be uninstalled from Windows Apps.
 
 ### Changed
-- The installed version keeps its settings in the user folder. The portable one still keeps them next to the `.exe`.
+- The installed version stores its settings in the user folder. The portable version keeps them in the folder of the `.exe` file.
 
 ## [1.2]
 
 ### Added
-- Shadows control: brightens only dark areas, without washing out the rest of the image.
-- Vibrance (*digital vibrance*) in each profile, with NVIDIA cards. Removing the color brings back the one you had.
-- Games tab: several games, each with its own profile and HDR options.
-- Per-monitor profiles: each monitor can have a different active one at the same time.
+- Shadows control, which brightens only the dark areas of the image.
+- Vibrance (*digital vibrance*) per profile on NVIDIA cards. Resetting the color restores the original value.
+- Games tab, with a profile and HDR options for each game.
+- Per-monitor profiles, with an independent active profile on each one.
 - Interface in English and Spanish.
-- Recovery: if the app closes unexpectedly, it removes the leftover color the next time you open it.
-- Short on-screen notice when the profile or HDR changes, with a configurable position. It can be turned off.
+- Recovery after an unexpected shutdown: the original color is restored when the application starts.
+- On-screen notification when the profile or HDR changes, with a configurable position and the option to turn it off.
 
 ### Changed
-- Moving the sliders no longer saves the profile: there are buttons to save the changes, save them as a new profile or discard them.
-- Settings from earlier versions are converted automatically. The game you had moves to the Games tab.
-- Windows no longer rejects very extreme curves: they are limited to what it accepts.
+- The sliders do not save the profile automatically. Changes can be saved, saved as a new profile or discarded.
+- Settings from earlier versions are converted automatically.
+- Extreme curves are limited to the values accepted by Windows.
 
 ## [1.1]
 
 ### Changed
-- New design in black and grey with green details, and its own logo.
+- New design in black and grey with green details, and a new logo.
 
 ### Added
-- Button to turn the chosen monitor's HDR on and off.
-- Option to turn HDR off when the game starts and bring it back afterwards.
+- HDR can be turned on and off on the selected monitor.
+- HDR is turned off automatically when the game starts and restored when it closes.
 
 ## [1.0]
 
 ### Added
-- Brightness, contrast and gamma profiles with global hotkeys.
+- Brightness, contrast and gamma profiles with global keyboard shortcuts.
 - Monitor selection by model.
-- Manual or automatic activation depending on the game's process.
-- Start with Windows and an icon next to the clock.
+- Manual or automatic activation based on the game's process.
+- Start with Windows and an icon in the notification area of the taskbar.

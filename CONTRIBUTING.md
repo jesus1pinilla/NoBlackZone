@@ -1,12 +1,12 @@
 # Cómo colaborar
 
-Gracias por tu interés. Los errores y las ideas se comentan en **Issues**; para cambios grandes, abre uno antes de programar.
+Los errores y las propuestas se gestionan en **Issues**. Para cambios de gran alcance, abra uno antes de comenzar el desarrollo.
 
-1. Haz un fork y crea una rama desde `main`.
-2. Haz un cambio por pull request.
-3. Comprueba que pasa `.\build.ps1 -Test`.
-4. Si el usuario va a notar el cambio, anótalo en `CHANGELOG.md` y en `CHANGELOG.en.md`: la app enseña los dos.
-5. Explica en el pull request qué cambia y en qué equipo lo has probado (gráfica, versión de Windows y si usas HDR).
+1. Cree un fork y una rama desde `main`.
+2. Incluya un único cambio por pull request.
+3. Compruebe que `.\build.ps1 -Test` finaliza sin errores.
+4. Si el cambio es visible para el usuario, regístrelo en `CHANGELOG.md` y en `CHANGELOG.en.md`: la aplicación muestra ambos.
+5. Describa en el pull request el cambio y el equipo de prueba (gráfica, versión de Windows y uso de HDR).
 
 ## Normas del código
 
@@ -14,4 +14,4 @@ Gracias por tu interés. Los errores y las ideas se comentan en **Issues**; para
 - Sin dependencias externas.
 - No se aceptan cambios que lean o modifiquen la memoria, los archivos o la red de un juego.
 
-Al colaborar aceptas que tu aportación se publique con la licencia MIT.
+Toda colaboración implica la aceptación de que la aportación se publique con la licencia MIT.

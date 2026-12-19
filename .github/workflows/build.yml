@@ -14,12 +14,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: .\build.ps1 -Test
+      - name: Inno Setup
+        shell: powershell
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - run: .\build.ps1 -Test -Installer
         shell: powershell
       - uses: actions/upload-artifact@v4
         with:
           name: NoBlackZone
-          path: dist/NoBlackZone.exe
+          path: |
+            dist/NoBlackZone.exe
+            dist/NoBlackZone-Instalador.exe
           if-no-files-found: error
 
   release:
@@ -32,7 +38,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: NoBlackZone
-      - run: sha256sum NoBlackZone.exe > SHA256.txt
-      - run: gh release create "$GITHUB_REF_NAME" NoBlackZone.exe SHA256.txt --repo "$GITHUB_REPOSITORY" --title "NoBlackZone $GITHUB_REF_NAME" --generate-notes
+      - run: sha256sum NoBlackZone.exe NoBlackZone-Instalador.exe > SHA256.txt
+      - run: gh release create "$GITHUB_REF_NAME" NoBlackZone.exe NoBlackZone-Instalador.exe SHA256.txt --repo "$GITHUB_REPOSITORY" --title "NoBlackZone $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -2,6 +2,14 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [2.1.0]
+
+### Añadido
+- Instalador en español e inglés, sin permisos de administrador. Copia los ajustes de la versión suelta que tengas abierta, se actualiza encima y se quita desde Aplicaciones de Windows.
+
+### Cambiado
+- La versión instalada guarda los ajustes en la carpeta del usuario. La suelta los sigue guardando junto al `.exe`.
+
 ## [2.0.0]
 
 ### Añadido

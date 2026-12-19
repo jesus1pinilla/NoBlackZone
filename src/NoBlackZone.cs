@@ -16,7 +16,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 
 namespace NoBlackZone
 {
@@ -142,7 +142,13 @@ namespace NoBlackZone
             KeepApplied = true; LivePreview = true; ShowNotice = true; HdrPending = new List<string>();
         }
 
-        public static string Folder { get { return Path.GetDirectoryName(Application.ExecutablePath); } }
+        // Instalada: en la carpeta de datos del usuario. Suelta: junto al .exe.
+        public static string Folder { get { return FolderFor(Path.GetDirectoryName(Application.ExecutablePath)); } }
+        public static string FolderFor(string exeFolder)
+        {
+            if (!File.Exists(Path.Combine(exeFolder, "unins000.exe"))) return exeFolder;   // lo crea el instalador
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NoBlackZone");
+        }
         public static string FilePath { get { return Path.Combine(Folder, "NoBlackZone.json"); } }
 
         public static Config Defaults()
@@ -215,6 +221,7 @@ namespace NoBlackZone
             for (int i = 0; ; i++)   // el antivirus puede tener el archivo cogido un instante
                 try
                 {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
                     File.WriteAllText(tmp, text, Encoding.UTF8);
                     if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
                     return;
@@ -1756,11 +1763,13 @@ namespace NoBlackZone
             bool first;
             using (var mutex = new Mutex(true, "NoBlackZone_instancia", out first))
             using (var ev = new EventWaitHandle(false, EventResetMode.AutoReset, "NoBlackZone_abrir"))
+            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "NoBlackZone_cerrar"))   // lo usa el instalador
             {
                 if (!first) { ev.Set(); return; }
                 var f = new MainForm(Config.Load(), Array.IndexOf(args, "--bandeja") < 0);
                 var h = f.Handle;
                 ThreadPool.RegisterWaitForSingleObject(ev, delegate { try { f.BeginInvoke((Action)f.Open); } catch (InvalidOperationException) { } }, null, -1, false);
+                ThreadPool.RegisterWaitForSingleObject(quit, delegate { try { f.BeginInvoke((Action)f.Quit); } catch (InvalidOperationException) { } }, null, -1, false);
                 Application.Run(f);
                 GC.KeepAlive(mutex);
             }

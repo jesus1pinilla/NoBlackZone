@@ -18,7 +18,7 @@ Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monit
 - Reapplies the profile if the game or Windows removes it, and cleans up leftover color after a crash.
 - Available in English and Spanish.
 
-It is a single `.exe`. No installation or administrator rights needed.
+Install it, or use it as a single portable `.exe`. No administrator rights needed.
 
 ## Requirements
 
@@ -26,13 +26,15 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
 
 ## How to use it
 
-1. Download `NoBlackZone.exe` from **Releases**.
+1. Download one of the two versions:
+   - [**Installer**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recommended): creates shortcuts and can be removed from Windows Apps. To update, run the new installer; your settings are kept.
+   - [**Portable**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): a single file that runs without installing anything.
 2. Open it and choose the default monitor and the language in **Settings**.
 3. Use the hotkeys, or change them in **Profiles**: Ctrl+Alt+0 (NORMAL), Ctrl+Alt+9 (LOW) and Ctrl+Alt+8 (FULL).
 4. Move the sliders to adjust a profile. Nothing is saved until you press **Save changes** or **Save as new**.
 5. To make it automatic, add your games in **Games**.
 
-Settings are stored in `NoBlackZone.json`, next to the `.exe`. The `.exe` is not signed, so Windows SmartScreen may show a warning.
+Settings are stored in `NoBlackZone.json`: in `%LOCALAPPDATA%\NoBlackZone` when installed, or next to the `.exe` when portable. The installer copies them from a portable version if it is running. The files are not signed, so Windows SmartScreen may show a warning.
 
 ## Games and anti-cheat
 
@@ -43,6 +45,8 @@ The app uses Windows and NVIDIA display functions. It does not read or modify th
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
+
+Add `-Installer` to build the installer too; it needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 Issues and pull requests are welcome in English or Spanish.
 

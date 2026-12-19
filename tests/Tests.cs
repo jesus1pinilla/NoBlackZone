@@ -81,6 +81,11 @@ namespace NoBlackZone
                 if (kv.Value.Length == 0 || kv.Key.Contains("{0}") != kv.Value.Contains("{0}") || kv.Key.Contains("{1}") != kv.Value.Contains("{1}")) complete = false;
             L.Language = "en"; Check(complete && L.T("Perfiles") == "Profiles", "traduccion al ingles"); L.Language = "es";
 
+            string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
+            bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");
+            Check(loose && Config.FolderFor(home).EndsWith("\\NoBlackZone") && !Config.FolderFor(home).StartsWith(home), "suelta guarda junto al exe; instalada, en la carpeta del usuario");
+            Directory.Delete(home, true);
+
             string file = Config.FilePath;
             try
             {

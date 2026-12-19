@@ -18,7 +18,7 @@ Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rá
 - Vuelve a poner el perfil si el juego o Windows lo quitan, y limpia el color si la app se cerró de golpe.
 - En español y en inglés.
 
-Es un único `.exe`, sin instalación ni permisos de administrador.
+Se puede instalar o usar como un único `.exe` suelto. No pide permisos de administrador.
 
 ![Pestaña de juegos](docs/juegos.png)
 
@@ -28,7 +28,9 @@ Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado e
 
 ## Uso
 
-1. Descarga `NoBlackZone.exe` desde **Releases**, o compílalo tú mismo.
+1. Descarga una de las dos versiones, o compílala tú mismo:
+   - [**Instalador**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone-Instalador.exe) (recomendado): crea los accesos directos y se quita desde Aplicaciones de Windows. Para actualizar, ejecuta el instalador nuevo; conserva tus ajustes.
+   - [**Suelta**](https://github.com/jesus1pinilla/NoBlackZone/releases/latest/download/NoBlackZone.exe): un solo archivo que funciona sin instalar nada.
 2. Ábrelo y elige el monitor predeterminado y el idioma en **Configuración**.
 3. Usa las teclas o edítalas en **Perfiles**.
 4. Mueve las barras para ajustar un perfil. No se guarda nada hasta que pulses **Guardar cambios** o **Guardar como nuevo**.
@@ -40,9 +42,9 @@ Windows 10 u 11 con .NET Framework 4.x (ya viene incluido). Solo se ha probado e
 | Ctrl+Alt+9 | LOW | Contraste 5, gamma 2,0 |
 | Ctrl+Alt+8 | FULL | Contraste 5, gamma 2,5 |
 
-Los ajustes se guardan en `NoBlackZone.json`, junto al `.exe`. Al cerrar la ventana la app sigue junto al reloj; para cerrarla del todo, clic derecho en el icono y **Salir**.
+Los ajustes se guardan en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la instalas, o junto al `.exe` si usas la suelta. Al instalar, se copian los de la versión suelta que tengas abierta. Al cerrar la ventana la app sigue junto al reloj; para cerrarla del todo, clic derecho en el icono y **Salir**.
 
-El `.exe` no está firmado, así que Windows SmartScreen puede mostrar un aviso.
+Los archivos no están firmados, así que Windows SmartScreen puede mostrar un aviso.
 
 ## Juegos y anticheat
 
@@ -55,6 +57,8 @@ No hace falta instalar nada. En PowerShell:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
+
+Con `-Installer` crea también el instalador; necesita [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 El resultado queda en `dist\NoBlackZone.exe`.
 

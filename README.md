@@ -58,4 +58,4 @@ Lee [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [
 
 ## Licencia
 
-[MIT](LICENSE). Proyecto independiente, sin relación con Battlestate Games ni con los autores de RivaTuner. Los nombres y marcas son de sus propietarios.
+[MIT](LICENSE). Proyecto independiente, sin relación con Battlestate Games. Los nombres y marcas son de sus propietarios.

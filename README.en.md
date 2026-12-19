@@ -17,6 +17,8 @@ Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monit
 - When a game starts it can apply a profile and turn HDR off, and it undoes both when the game closes.
 - Shows a short on-screen notice when the profile or HDR changes.
 - Reapplies the profile if the game or Windows removes it, and cleans up leftover color after a crash.
+- Adjust with the sliders or by dragging the curve, and see it right away.
+- Shows what is new after an update and keeps a version history.
 - Available in English and Spanish.
 
 Install it, or use it as a single portable `.exe`. No administrator rights needed.

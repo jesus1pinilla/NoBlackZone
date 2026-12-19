@@ -91,7 +91,7 @@ begin
   end;
 end;
 
-// Pide a la app que se cierre (desde la 2.1) para que quite el color. Si no puede, lo hace el usuario.
+// Pide a la app que se cierre (desde la 1.3) para que quite el color. Si no puede, lo hace el usuario.
 function CloseApp: Boolean;
 var
   Event: LongWord;

@@ -17,6 +17,8 @@ Perfiles de brillo, contraste y gamma para Windows, por monitor y con teclas rá
 - Al abrir cada juego puede aplicar un perfil y desactivar el HDR, y lo deshace al cerrarlo.
 - Muestra un aviso breve en pantalla al cambiar de perfil o de HDR.
 - Vuelve a poner el perfil si el juego o Windows lo quitan, y limpia el color si la app se cerró de golpe.
+- Se ajusta con las barras o arrastrando la curva, y se ve al momento.
+- Enseña las novedades al actualizar y guarda un registro de versiones.
 - En español y en inglés.
 
 Se puede instalar o usar como un único `.exe` suelto. No pide permisos de administrador.

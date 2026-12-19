@@ -5,7 +5,7 @@ Gracias por tu interés. Los errores y las ideas se comentan en **Issues**; para
 1. Haz un fork y crea una rama desde `main`.
 2. Haz un cambio por pull request.
 3. Comprueba que pasa `.\build.ps1 -Test`.
-4. Si el usuario va a notar el cambio, anótalo en `CHANGELOG.md`.
+4. Si el usuario va a notar el cambio, anótalo en `CHANGELOG.md` y en `CHANGELOG.en.md`: la app enseña los dos.
 5. Explica en el pull request qué cambia y en qué equipo lo has probado (gráfica, versión de Windows y si usas HDR).
 
 ## Normas del código

@@ -18,7 +18,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NoBlackZone")]
 // El cuarto numero es 0 en las versiones publicadas y 1, 2... en las de prueba
-[assembly: AssemblyVersion("1.6.0.1")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 namespace NoBlackZone
 {

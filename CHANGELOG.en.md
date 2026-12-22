@@ -2,6 +2,19 @@
 
 The application displays this file in its Versions tab. The Spanish version is [CHANGELOG.md](CHANGELOG.md): both must list the same changes.
 
+## [1.6]
+
+### Added
+- Color temperature for each profile, from cool to warm.
+- Shortcuts tab, with general shortcuts to apply the next profile, reset the color and change the shadows and gamma.
+- Quick adjustment: the shadows and gamma shortcuts change the applied profile without opening the window and show the value on screen. Changes are not saved automatically.
+- Activity log with profile and HDR changes, to help diagnose errors. It is stored only on the computer and can be opened from Settings.
+- New tutorial steps for these features.
+
+### Fixed
+- On first start, the required update is shown before the tutorial.
+- The status at the bottom of the window changes language with the rest of the application.
+
 ## [1.5]
 
 ### Added

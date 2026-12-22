@@ -127,6 +127,16 @@ namespace NoBlackZone
             Check(!added || Array.Exists(Tour.Steps, s => s.Since == Updates.Current), "una version con funciones nuevas tiene pasos en el tutorial");
             Check(Tour.Pending("").Count == Tour.Steps.Length && Tour.Pending(me.ToString()).Count == 0 && Config.Defaults().SeenTour == "", "el tutorial sale entero la primera vez y no se repite");
 
+            var warm = Display.Ramp(new Profile { Warmth = 100 }); var cold = Display.Ramp(new Profile { Warmth = -100 }); bool climbs = true, near = true;
+            foreach (var w in new[] { warm, cold }) for (int i = 0; i < 768; i++) { if (i % 256 > 0 && w[i] < w[i - 1]) climbs = false; if (Math.Abs(w[i] - i % 256 * 257) > 32767) near = false; }
+            Check(warm[255] == 65535 && warm[511] < 65535 && warm[767] < warm[511] && cold[767] == 65535 && cold[255] < cold[511] && climbs && near, "la temperatura baja el azul o el rojo y Windows la admite");
+            Check(Share.Read(Share.Text(new[] { new Profile { Warmth = 40 } }))[0].Warmth == 40 && !new Profile { Warmth = 1 }.SameColor(new Profile()), "la temperatura se comparte y cuenta como cambio");
+            var kc = new Config(); kc.Shortcuts["Next"] = Shortcut.Pack(3, (int)Keys.N); kc.Shortcuts["Reset"] = -5; var kn = Shortcut.All[0].With(kc);
+            Check(kn.Mods == 3 && kn.Key == (int)Keys.N && Shortcut.All[5].With(kc).Key == 0 && Shortcut.All[1].With(kc).Key == 0 && Shortcut.All[0].Key == 0, "atajos generales: se guardan y se ignoran los que no valen");
+            bool titled = true; foreach (var s in Shortcut.All) titled &= L.En.ContainsKey(s.Title); Check(titled, "los atajos estan traducidos");
+            File.WriteAllText(Log.FilePath, new string('x', 300000) + "\r\n" + "ultima\r\n"); Log.Add("Juego cerrado: {0}", "a\nb"); string lg = File.ReadAllText(Log.FilePath); File.Delete(Log.FilePath);
+            Check(lg.Length < 200 && lg.EndsWith(": a b\r\n"), "el registro no crece sin limite ni admite saltos de linea");
+
             string home = Path.Combine(Config.Folder, "prueba-carpeta"); Directory.CreateDirectory(home);
             bool loose = Config.FolderFor(home) == home; File.WriteAllText(Path.Combine(home, "unins000.exe"), "");
             Check(loose && Config.FolderFor(home).EndsWith("\\NoBlackZone") && !Config.FolderFor(home).StartsWith(home), "suelta guarda junto al exe; instalada, en la carpeta del usuario");

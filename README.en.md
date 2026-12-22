@@ -11,6 +11,8 @@ Shadow, brightness, contrast, gamma and vibrance profiles for Windows, per monit
 ## Features
 
 - Creates color profiles and applies them with a keyboard shortcut.
+- General shortcuts apply the next profile, reset the color and adjust shadows and gamma without opening the window.
+- Each profile can set the color temperature, from cool to warm.
 - The shadows control brightens only dark areas, leaving the rest of the image unchanged.
 - Includes a test image to adjust profiles without starting the game, and shares them as a file.
 - Each profile can target its own monitor, and each monitor can have a different active profile at the same time.
@@ -38,6 +40,8 @@ Windows 10 or 11 with .NET Framework 4.x (already included). Only tested on Wind
 5. For automatic activation, add the games in **Games**.
 
 Settings are stored in `NoBlackZone.json`: in `%LOCALAPPDATA%\NoBlackZone` when installed, or next to the `.exe` when portable. The installer copies them from a portable version if it is running. The files are not signed, so Windows SmartScreen may show a warning.
+
+**Activity log:** `NoBlackZone.log`, in the same folder as the settings, records starts, profile and HDR changes, configured games that are detected and errors. It is not sent anywhere and can be opened from **Settings > Open log**.
 
 **Internet connection:** the application checks GitHub for a new version when it starts and once a day while it stays open. If there is a new version at startup, it must be installed to continue; if the update fails or there is no connection, the application can still be used. The download is verified with its SHA-256 hash. Profiles and settings are not sent.
 

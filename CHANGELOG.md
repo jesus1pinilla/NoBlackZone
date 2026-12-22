@@ -2,6 +2,19 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El primer número corresponde a las versiones principales, el segundo a las nuevas funciones y el tercero a las correcciones.
 
+## [1.6]
+
+### Añadido
+- Temperatura de color en cada perfil, de fría a cálida.
+- Pestaña Atajos, con combinaciones generales para aplicar el perfil siguiente, restablecer el color y modificar las sombras y la gamma.
+- Ajuste rápido: los atajos de sombras y gamma modifican el perfil aplicado sin abrir la ventana y muestran el valor en pantalla. Los cambios no se guardan automáticamente.
+- Registro de actividad con los cambios de perfil y de HDR, para facilitar el diagnóstico de errores. Se guarda únicamente en el equipo y se abre desde Configuración.
+- Pasos nuevos en el tutorial para estas funciones.
+
+### Corregido
+- En el primer inicio, la actualización obligatoria se muestra antes que el tutorial.
+- El estado de la parte inferior de la ventana cambia de idioma con el resto de la aplicación.
+
 ## [1.5]
 
 ### Añadido

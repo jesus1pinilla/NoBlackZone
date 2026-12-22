@@ -10,7 +10,8 @@ Perfiles de color para Windows, independientes por monitor y con combinaciones d
 
 ## Características
 
-- Perfiles de sombras, brillo, contraste, gamma y saturación, que se aplican con una combinación de teclas.
+- Perfiles de sombras, brillo, contraste, gamma, saturación y temperatura de color, que se aplican con una combinación de teclas.
+- Atajos generales para aplicar el perfil siguiente, restablecer el color y ajustar las sombras y la gamma sin abrir la ventana.
 - Ajuste en tiempo real mediante controles deslizantes o arrastrando la curva de color.
 - Control de sombras que aclara únicamente las zonas oscuras de la imagen.
 - Imagen de prueba para ajustar los perfiles sin iniciar el juego.
@@ -49,6 +50,8 @@ Windows 10 u 11 con .NET Framework 4.x (incluido en el sistema). Probado únicam
 | Ctrl+Alt+8 | Tarkov Full | Contraste 5, gamma 2,5 |
 
 La configuración se guarda en `NoBlackZone.json`: en `%LOCALAPPDATA%\NoBlackZone` si la aplicación está instalada, o en la carpeta del archivo `.exe` en la versión portable. Durante la instalación se copia la configuración de la versión portable en ejecución. Al cerrar la ventana, la aplicación permanece en el área de notificación de la barra de tareas; para finalizarla, haga clic derecho en su icono y seleccione **Salir**.
+
+**Registro de actividad:** `NoBlackZone.log`, en la misma carpeta que la configuración, anota los inicios, los cambios de perfil y de HDR, los juegos configurados que se detectan y los errores. No se envía a ningún servicio y se puede consultar en **Configuración > Abrir registro**.
 
 **Conexión a internet:** la aplicación consulta en GitHub si existe una nueva versión al iniciarse y, mientras permanece abierta, una vez al día. Si al iniciarse hay una nueva versión, es necesario instalarla para continuar; si la actualización falla o no hay conexión, la aplicación se puede seguir utilizando. La descarga se verifica mediante su huella SHA-256. No se envían perfiles ni datos de configuración.
 
